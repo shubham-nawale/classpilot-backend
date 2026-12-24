@@ -32,7 +32,7 @@ public class InstitutionController {
     }
 
     @PostMapping("/organizations/{organizationId}/institutions")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@organizationAuthorization.canManage(#p0)")
     public ResponseEntity<ApiResponse<InstitutionResponse>> createInstitution(
             @PathVariable String organizationId,
             @RequestBody CreateInstitutionRequest request,
@@ -43,7 +43,7 @@ public class InstitutionController {
     }
 
     @GetMapping("/organizations/{organizationId}/institutions")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@organizationAuthorization.canAccess(#p0)")
     public ResponseEntity<ApiResponse<InstitutionPageResponse>> listInstitutions(
             @PathVariable String organizationId,
             @RequestParam(defaultValue = "0") int page,
@@ -65,7 +65,7 @@ public class InstitutionController {
     }
 
     @GetMapping("/institutions/{institutionId}")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@organizationAuthorization.canAccessInstitution(#p0)")
     public ResponseEntity<ApiResponse<InstitutionResponse>> getInstitution(
             @PathVariable String institutionId,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
@@ -75,7 +75,7 @@ public class InstitutionController {
     }
 
     @PatchMapping("/institutions/{institutionId}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@organizationAuthorization.canManageInstitution(#p0)")
     public ResponseEntity<ApiResponse<InstitutionResponse>> updateInstitution(
             @PathVariable String institutionId,
             @RequestBody UpdateInstitutionRequest request,

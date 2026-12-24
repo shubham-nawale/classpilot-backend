@@ -1,5 +1,6 @@
 package com.classpilot.shared.security;
 
+import com.classpilot.shared.tenant.TenantContext;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,20 +31,31 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             @NonNull HttpServletResponse response,
             @NonNull FilterChain filterChain) throws ServletException, IOException {
 
-        String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
-        if (authorization != null && authorization.startsWith("Bearer ")) {
-            String token = authorization.substring(7).trim();
-            if (jwtTokenService.validateToken(token)) {
-                String username = jwtTokenService.extractUsername(token);
-                List<SimpleGrantedAuthority> authorities = jwtTokenService.extractAuthorities(token).stream()
-                        .map(SimpleGrantedAuthority::new)
-                        .toList();
+        try {
+            String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
+            if (authorization != null && authorization.startsWith("Bearer ")) {
+                String token = authorization.substring(7).trim();
+                if (jwtTokenService.validateToken(token)) {
+                    String username = jwtTokenService.extractUsername(token);
+                    List<SimpleGrantedAuthority> authorities = jwtTokenService.extractAuthorities(token).stream()
+                            .map(SimpleGrantedAuthority::new)
+                            .toList();
 
-                Authentication authentication = new UsernamePasswordAuthenticationToken(username, null, authorities);
-                SecurityContextHolder.getContext().setAuthentication(authentication);
+                    Authentication authentication =
+                            new UsernamePasswordAuthenticationToken(username, null, authorities);
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                    String organizationId = jwtTokenService.extractOrgId(token);
+                    if (organizationId != null && !organizationId.isBlank()) {
+                        TenantContext.setCurrentTenantId(organizationId);
+                    } else {
+                        TenantContext.clear();
+                    }
+                }
             }
-        }
 
-        filterChain.doFilter(request, response);
+            filterChain.doFilter(request, response);
+        } finally {
+            TenantContext.clear();
+        }
     }
 }

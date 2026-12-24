@@ -27,6 +27,19 @@ This sprint exposes the first business-facing APIs for organization and institut
 - `PATCH /api/v1/institutions/{institutionId}`
   - updates the institution name
 
+## Dashboard workflow
+
+The authenticated frontend provides an **Institutions** management panel for
+organization administrators and Super Admins. Organization administrators
+manage institutions within their active organization context. Super Admins
+enter an organization ID, load its institution list, and can manage any
+organization they are authorized to administer. The panel supports creating
+institutions, viewing their type/code/status, and renaming them.
+
+The frontend is not an authorization boundary: the backend continues to
+enforce organization access for listing and management permissions for
+creating or updating institutions.
+
 ## Common response format
 
 ```json

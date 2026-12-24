@@ -29,7 +29,7 @@ public class OrganizationController {
     }
 
     @PostMapping("/organizations")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
     public ResponseEntity<ApiResponse<OrganizationResponse>> createOrganization(
             @RequestBody CreateOrganizationRequest request,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
@@ -40,7 +40,7 @@ public class OrganizationController {
     }
 
     @GetMapping("/organizations/{organizationId}")
-    @PreAuthorize("isAuthenticated()")
+    @PreAuthorize("@organizationAuthorization.canAccess(#p0)")
     public ResponseEntity<ApiResponse<OrganizationResponse>> getOrganization(
             @PathVariable String organizationId,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
@@ -50,7 +50,7 @@ public class OrganizationController {
     }
 
     @PatchMapping("/organizations/{organizationId}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@organizationAuthorization.canManage(#p0)")
     public ResponseEntity<ApiResponse<OrganizationResponse>> updateOrganization(
             @PathVariable String organizationId,
             @RequestBody UpdateOrganizationRequest request,

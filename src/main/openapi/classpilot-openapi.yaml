@@ -26,6 +26,8 @@ tags:
     description: Organization management
   - name: Institutions
     description: Institution management
+  - name: Role requests
+    description: Role assignment requests, reviewer queues, and class routing
 
 paths:
   /api/v1/health:
@@ -69,8 +71,10 @@ paths:
         - Authentication
       summary: Authenticate with username and password
       description: >-
-        Authenticates a user using the existing authentication
-        implementation and returns a bearer token.
+        Authenticates a configured administrator or registered user and
+        returns a bearer token whose roles reflect the user's platform roles
+        and active organization context. The token also lists the organizations
+        and institution roles associated with the user.
       operationId: login
       security: []
       requestBody:
@@ -92,6 +96,355 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '500':
           $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register a user account
+      description: >-
+        Creates an active user account with the standard user role.
+        This public endpoint never grants administrator privileges.
+      operationId: registerUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterUserRequest'
+      responses:
+        '201':
+          description: User account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRegisteredUser'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/auth/firebase:
+    post:
+      tags:
+        - Authentication
+      summary: Exchange a Firebase Google or phone identity for a ClassPilot token
+      description: >-
+        Verifies a Firebase ID token, creates a standard user account on first
+        sign-in, and returns a ClassPilot bearer token. Only Google and phone
+        authentication providers are accepted.
+      operationId: authenticateFirebaseIdentity
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FirebaseLoginRequest'
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseFirebaseLoginResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '503':
+          description: Firebase authentication is not configured
+
+  /api/v1/auth/organization-context:
+    post:
+      tags:
+        - Authentication
+      summary: Select an organization authorization context
+      description: >-
+        Issues a replacement ClassPilot bearer token scoped to an organization
+        the authenticated user belongs to. Platform super administrators may
+        select any active organization.
+      operationId: selectOrganizationAuthorizationContext
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationContextRequest'
+      responses:
+        '200':
+          description: Organization authorization context selected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrganizationContextToken'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          description: The user is not a member of the requested organization
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/role-requests:
+    post:
+      tags:
+        - Role requests
+      summary: Submit a role request
+      description: >-
+        Organization administrator requests route to platform Super Admins.
+        Institution administrator requests are routed to active Organization
+        Admins in the organization and remain visible to platform Super Admins.
+        Teacher, student, and parent requests route to Institution Admins
+        with an active membership in the requested institution. Student
+        requests require a class but not an assigned teacher.
+      operationId: submitRoleRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitRoleRequest'
+      responses:
+        '201':
+          description: Request submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleRequest'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/role-requests/mine:
+    get:
+      tags:
+        - Role requests
+      summary: List the current user's role requests
+      operationId: listMyRoleRequests
+      responses:
+        '200':
+          description: Role requests submitted by the current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleRequestList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/role-requests/inbox:
+    get:
+      tags:
+        - Role requests
+      summary: List role requests routed to the current reviewer
+      description: >-
+        Super Admins receive organization administrator requests and can
+        oversee Institution Admin requests across organizations. Every
+        Organization Admin receives Institution Admin requests within their
+        active organization. Institution Admins receive teacher, student, and
+        parent requests only for institutions where they have an active
+        membership.
+      operationId: listRoleRequestInbox
+      responses:
+        '200':
+          description: Requests available to the current reviewer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleRequestList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/role-requests/organization-admin:
+    get:
+      tags:
+        - Role requests
+      summary: List all organization administrator requests
+      description: Restricted to platform Super Admins; includes pending and resolved requests.
+      operationId: listOrganizationAdminRequests
+      responses:
+        '200':
+          description: Organization administrator request history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleRequestList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/role-requests/{requestId}/messages:
+    post:
+      tags:
+        - Role requests
+      summary: Add a message to a role request
+      operationId: addRoleRequestMessage
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleRequestMessage'
+      responses:
+        '200':
+          description: Message added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleRequest'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/role-requests/{requestId}/review:
+    post:
+      tags:
+        - Role requests
+      summary: Approve, decline, or request more information
+      operationId: reviewRoleRequest
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRoleRequest'
+      responses:
+        '200':
+          description: Request reviewed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleRequest'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/role-requests/organizations/{organizationId}/institutions:
+    get:
+      tags:
+        - Role requests
+      summary: List active institutions available for a role request
+      operationId: listRoleRequestInstitutions
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: Active institution identifiers and names
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseInstitutionSummaryList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/role-requests/institutions/{institutionId}/classes:
+    get:
+      tags:
+        - Role requests
+      summary: List active classes available for student requests
+      operationId: listRoleRequestClasses
+      parameters:
+        - $ref: '#/components/parameters/InstitutionId'
+      responses:
+        '200':
+          description: Active classes available in the institution
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/institutions/{institutionId}/classes:
+    post:
+      tags:
+        - Institutions
+      summary: Create a class in an institution
+      operationId: createSchoolClass
+      parameters:
+        - $ref: '#/components/parameters/InstitutionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSchoolClassRequest'
+      responses:
+        '201':
+          description: Class created
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/classes/{classId}/teachers:
+    post:
+      tags:
+        - Institutions
+      summary: Assign an active institution teacher to a class
+      operationId: assignClassTeacher
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignClassTeacherRequest'
+      responses:
+        '200':
+          description: Teacher assigned
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
 
   /api/v1/organizations:
     post:
@@ -467,7 +820,162 @@ components:
           type: string
           format: password
           minLength: 1
+          maxLength: 72
           writeOnly: true
+
+    RegisterUserRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - username
+        - email
+        - displayName
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 80
+          pattern: '^[A-Za-z0-9._-]+$'
+          example: alex.morgan
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: alex@school.edu
+        displayName:
+          type: string
+          minLength: 2
+          maxLength: 150
+          example: Alex Morgan
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          writeOnly: true
+
+    FirebaseLoginRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - idToken
+      properties:
+        idToken:
+          type: string
+          minLength: 1
+          maxLength: 8192
+          writeOnly: true
+
+    FirebaseLoginResponse:
+      type: object
+      required:
+        - token
+        - tokenType
+        - username
+        - displayName
+      properties:
+        token:
+          type: string
+        tokenType:
+          type: string
+          enum:
+            - Bearer
+        username:
+          type: string
+        displayName:
+          type: string
+
+    OrganizationContextRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - organizationId
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+
+    OrganizationContextToken:
+      type: object
+      required:
+        - token
+        - tokenType
+        - username
+        - organizationId
+        - organizationName
+      properties:
+        token:
+          type: string
+        tokenType:
+          type: string
+          enum:
+            - Bearer
+        username:
+          type: string
+        organizationId:
+          type: string
+          format: uuid
+        organizationName:
+          type: string
+
+    ApiResponseOrganizationContextToken:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/OrganizationContextToken'
+
+    ApiResponseFirebaseLoginResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/FirebaseLoginResponse'
+
+    RegisteredUser:
+      type: object
+      required:
+        - id
+        - username
+        - email
+        - displayName
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        status:
+          type: string
+          enum:
+            - ACTIVE
+        createdAt:
+          type: string
+          format: date-time
+
+    ApiResponseRegisteredUser:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/RegisteredUser'
 
     LoginResponse:
       type: object
@@ -738,6 +1246,156 @@ components:
                 $ref: '#/components/schemas/Institution'
             pagination:
               $ref: '#/components/schemas/Pagination'
+
+    SubmitRoleRequest:
+      type: object
+      required: [organizationId, role]
+      properties:
+        organizationId:
+          type: string
+          maxLength: 36
+        role:
+          type: string
+          enum: [ORGANIZATION_ADMIN, INSTITUTION_ADMIN, TEACHER, STUDENT, PARENT]
+        institutionId:
+          type: string
+          nullable: true
+        classId:
+          type: string
+          nullable: true
+        message:
+          type: string
+          maxLength: 2000
+          nullable: true
+
+    ReviewRoleRequest:
+      type: object
+      required: [decision, message, expectedVersion]
+      properties:
+        decision:
+          type: string
+          enum: [APPROVE, DECLINE, REQUEST_INFORMATION]
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        expectedVersion:
+          type: integer
+          format: int64
+
+    RoleRequestMessage:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    RoleRequest:
+      type: object
+      properties:
+        id:
+          type: string
+        requesterUserId:
+          type: string
+        requesterUsername:
+          type: string
+        requesterName:
+          type: string
+        organizationId:
+          type: string
+        organizationName:
+          type: string
+        institutionId:
+          type: string
+          nullable: true
+        institutionName:
+          type: string
+          nullable: true
+        classId:
+          type: string
+          nullable: true
+        className:
+          type: string
+          nullable: true
+        requestedRole:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, NEEDS_INFORMATION, APPROVED, DECLINED]
+        version:
+          type: integer
+          format: int64
+        reviewRecipients:
+          type: array
+          items:
+            type: object
+            required: [username, role]
+            properties:
+              username:
+                type: string
+              role:
+                type: string
+        messages:
+          type: array
+          items:
+            type: object
+
+    ApiResponseRoleRequest:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/RoleRequest'
+
+    ApiResponseRoleRequestList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/RoleRequest'
+
+    ApiResponseInstitutionSummaryList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  code:
+                    type: string
+
+    CreateSchoolClassRequest:
+      type: object
+      required: [name, code]
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        code:
+          type: string
+          maxLength: 50
+          pattern: '^[A-Za-z0-9][A-Za-z0-9 _-]*$'
+
+    AssignClassTeacherRequest:
+      type: object
+      required: [teacherUserId]
+      properties:
+        teacherUserId:
+          type: string
+          maxLength: 36
 
   responses:
     UnauthorizedError:
