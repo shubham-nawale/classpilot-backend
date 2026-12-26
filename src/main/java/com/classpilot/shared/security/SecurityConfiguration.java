@@ -65,6 +65,10 @@ public class SecurityConfiguration {
                                 "/api/v1/auth/login",
                                 "/api/v1/auth/register",
                                 "/api/v1/auth/firebase").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/password")
+                        .hasAuthority("ROLE_PASSWORD_CHANGE_REQUIRED")
+                        .requestMatchers("/api/v1/**")
+                        .hasAuthority("ROLE_USER")
                         .requestMatchers(HttpMethod.GET,
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",

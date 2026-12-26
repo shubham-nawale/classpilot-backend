@@ -2,8 +2,10 @@ package com.classpilot.organization.application.service;
 
 import com.classpilot.organization.domain.model.Institution;
 import com.classpilot.organization.domain.model.SchoolClass;
+import com.classpilot.organization.domain.model.SchoolSection;
 import com.classpilot.organization.domain.repository.InstitutionRepository;
 import com.classpilot.organization.domain.repository.SchoolClassRepository;
+import com.classpilot.organization.domain.repository.SchoolSectionRepository;
 import com.classpilot.shared.identity.domain.model.ClassTeacherAssignment;
 import com.classpilot.shared.identity.infrastructure.persistence.repository.ClassTeacherAssignmentRepository;
 import com.classpilot.shared.identity.infrastructure.persistence.repository.InstitutionMembershipRepository;
@@ -21,6 +23,7 @@ public class SchoolClassService {
 
     private final SchoolClassRepository schoolClassRepository;
     private final InstitutionRepository institutionRepository;
+    private final SchoolSectionRepository schoolSectionRepository;
     private final UserRepository userRepository;
     private final InstitutionMembershipRepository institutionMembershipRepository;
     private final ClassTeacherAssignmentRepository classTeacherAssignmentRepository;
@@ -29,12 +32,14 @@ public class SchoolClassService {
     public SchoolClassService(
             SchoolClassRepository schoolClassRepository,
             InstitutionRepository institutionRepository,
+            SchoolSectionRepository schoolSectionRepository,
             UserRepository userRepository,
             InstitutionMembershipRepository institutionMembershipRepository,
             ClassTeacherAssignmentRepository classTeacherAssignmentRepository,
             OrganizationAuthorization organizationAuthorization) {
         this.schoolClassRepository = schoolClassRepository;
         this.institutionRepository = institutionRepository;
+        this.schoolSectionRepository = schoolSectionRepository;
         this.userRepository = userRepository;
         this.institutionMembershipRepository = institutionMembershipRepository;
         this.classTeacherAssignmentRepository = classTeacherAssignmentRepository;
@@ -44,7 +49,7 @@ public class SchoolClassService {
     @Transactional
     public SchoolClass create(String institutionId, String name, String code) {
         Institution institution = activeInstitution(institutionId);
-        requireOrganizationAdmin(institution.getOrganization().getId());
+        requireInstitutionClassManager(institutionId);
         if (name == null || name.isBlank() || name.trim().length() > 120) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Class name is required and must be at most 120 characters");
         }
@@ -57,8 +62,18 @@ public class SchoolClassService {
 
     @Transactional
     public void assignTeacher(String classId, String teacherUserId) {
+        assignTeacher(classId, teacherUserId, false, null, null);
+    }
+
+    @Transactional
+    public void assignTeacher(
+            String classId,
+            String teacherUserId,
+            boolean classTeacher,
+            String sectionId,
+            String teachingSubject) {
         SchoolClass schoolClass = activeClass(classId);
-        requireOrganizationAdmin(schoolClass.getInstitution().getOrganization().getId());
+        requireInstitutionClassManager(schoolClass.getInstitution().getId());
         var teacher = userRepository.findById(teacherUserId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Teacher user not found"));
         var membership = institutionMembershipRepository
@@ -69,9 +84,29 @@ public class SchoolClassService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "User must have an active teacher role in this institution");
         }
-        if (!classTeacherAssignmentRepository.existsBySchoolClass_IdAndTeacher_IdAndStatus(
-                classId, teacherUserId, "ACTIVE")) {
-            classTeacherAssignmentRepository.save(new ClassTeacherAssignment(schoolClass, teacher));
+        var section = classTeacher ? activeClassTeacherDivision(classId, sectionId) : null;
+        String normalizedSubject = classTeacher ? validateTeachingSubject(teachingSubject) : null;
+        var existingAssignment = classTeacherAssignmentRepository
+                .findBySchoolClass_IdAndTeacher_Id(classId, teacherUserId);
+        if (classTeacher && classTeacherAssignmentRepository
+                .findByTeacher_IdAndSchoolClass_Institution_IdAndStatus(
+                        teacherUserId, schoolClass.getInstitution().getId(), "ACTIVE")
+                .stream()
+                .anyMatch(assignment -> assignment.isClassTeacher()
+                        && !assignment.getSchoolClass().getId().equals(classId))) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Teacher is already the class teacher for a division in this institution");
+        }
+        if (existingAssignment.isPresent()) {
+            var assignment = existingAssignment.get();
+            if (!"ACTIVE".equals(assignment.getStatus())) assignment.activate();
+            setClassTeacherDesignation(assignment, classTeacher, section, normalizedSubject);
+            saveTeacherAssignment(assignment, classTeacher);
+        } else {
+            var assignment = new ClassTeacherAssignment(schoolClass, teacher);
+            setClassTeacherDesignation(assignment, classTeacher, section, normalizedSubject);
+            saveTeacherAssignment(assignment, classTeacher);
         }
     }
 
@@ -83,6 +118,34 @@ public class SchoolClassService {
                 .map(schoolClass -> new ClassSummary(
                         schoolClass.getId(), schoolClass.getName(), schoolClass.getCode(),
                         schoolClass.getInstitution().getId()))
+                .toList();
+    }
+
+    @Transactional
+    public SchoolSection createSection(String classId, String name, String code) {
+        SchoolClass schoolClass = activeClass(classId);
+        requireInstitutionClassManager(schoolClass.getInstitution().getId());
+        if (name == null || name.isBlank() || name.trim().length() > 80) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Section name is required and must be at most 80 characters");
+        }
+        String normalizedCode = normalizeCode(code);
+        if (normalizedCode.length() > 30) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Section code must be at most 30 characters");
+        }
+        if (schoolSectionRepository.existsBySchoolClass_IdAndCodeIgnoreCase(classId, normalizedCode)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Section code already exists in this class");
+        }
+        return schoolSectionRepository.save(new SchoolSection(schoolClass, name.trim(), normalizedCode));
+    }
+
+    @Transactional(readOnly = true)
+    public List<SectionSummary> listActiveSections(String classId) {
+        SchoolClass schoolClass = activeClass(classId);
+        return schoolSectionRepository.findBySchoolClass_IdAndStatusOrderByName(classId, "ACTIVE")
+                .stream()
+                .map(section -> new SectionSummary(
+                        section.getId(), section.getName(), section.getCode(), schoolClass.getId()))
                 .toList();
     }
 
@@ -102,10 +165,59 @@ public class SchoolClassService {
         return institution;
     }
 
-    private void requireOrganizationAdmin(String organizationId) {
-        if (!organizationAuthorization.canManage(organizationId)) {
+    private void requireInstitutionClassManager(String institutionId) {
+        if (!organizationAuthorization.canManageInstitutionClasses(institutionId)) {
             throw new org.springframework.security.access.AccessDeniedException(
-                    "Organization administrator access is required");
+                    "Administrator access to this institution is required");
+        }
+    }
+
+    private SchoolSection activeClassTeacherDivision(String classId, String sectionId) {
+        if (sectionId == null || sectionId.isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "A division is required for a class teacher");
+        }
+        SchoolSection section = schoolSectionRepository.findByIdAndStatus(sectionId, "ACTIVE")
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "The selected division must be active and belong to the class"));
+        if (!classId.equals(section.getSchoolClass().getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "The selected division must belong to the selected class");
+        }
+        return section;
+    }
+
+    private String validateTeachingSubject(String teachingSubject) {
+        if (teachingSubject == null || teachingSubject.isBlank() || teachingSubject.trim().length() > 100) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "A teaching subject of at most 100 characters is required");
+        }
+        return teachingSubject.trim();
+    }
+
+    private void setClassTeacherDesignation(
+            ClassTeacherAssignment assignment,
+            boolean classTeacher,
+            SchoolSection section,
+            String teachingSubject) {
+        if (classTeacher) {
+            assignment.designateAsClassTeacher(section, teachingSubject);
+        } else {
+            assignment.clearClassTeacherDesignation();
+        }
+    }
+
+    private void saveTeacherAssignment(ClassTeacherAssignment assignment, boolean classTeacher) {
+        try {
+            classTeacherAssignmentRepository.saveAndFlush(assignment);
+        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            if (classTeacher) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "Teacher is already the class teacher for a division in this institution",
+                        exception);
+            }
+            throw exception;
         }
     }
 
@@ -121,5 +233,8 @@ public class SchoolClassService {
     }
 
     public record ClassSummary(String id, String name, String code, String institutionId) {
+    }
+
+    public record SectionSummary(String id, String name, String code, String classId) {
     }
 }

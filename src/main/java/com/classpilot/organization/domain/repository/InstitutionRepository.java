@@ -18,6 +18,8 @@ public interface InstitutionRepository extends JpaRepository<Institution, String
 
     boolean existsByCodeIgnoreCase(String code);
 
+    long countByStatus(InstitutionStatus status);
+
     List<Institution> findByOrganizationIdAndStatusOrderByName(
             String organizationId, InstitutionStatus status);
 }

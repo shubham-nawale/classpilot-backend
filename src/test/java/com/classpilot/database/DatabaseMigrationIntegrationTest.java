@@ -68,8 +68,10 @@ class DatabaseMigrationIntegrationTest extends MySqlIntegrationTest {
                 .map(Object::toString)
                 .toList();
 
-        assertEquals(List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"), versions);
-        assertEquals("14", flyway.info().current().getVersion().getVersion());
+        assertEquals(
+                List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"),
+                versions);
+        assertEquals("15", flyway.info().current().getVersion().getVersion());
         assertEquals(1, jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.tables "
                         + "WHERE table_schema = DATABASE() AND table_name = 'firebase_identities'",
@@ -88,6 +90,22 @@ class DatabaseMigrationIntegrationTest extends MySqlIntegrationTest {
                         + "AND table_name IN ('organizations', 'institutions') "
                         + "AND column_name IN ('created_at', 'updated_at') "
                         + "AND datetime_precision = 6",
+                Integer.class));
+        assertEquals(4, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.tables "
+                        + "WHERE table_schema = DATABASE() "
+                        + "AND table_name IN ('school_sections', 'student_profiles', "
+                        + "'student_guardians', 'student_addresses')",
+                Integer.class));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.columns "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'users' "
+                        + "AND column_name = 'must_change_password'",
+                Integer.class));
+        assertEquals(1, jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM information_schema.columns "
+                        + "WHERE table_schema = DATABASE() AND table_name = 'role_requests' "
+                        + "AND column_name = 'section_id'",
                 Integer.class));
     }
 

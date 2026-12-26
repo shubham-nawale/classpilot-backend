@@ -2,6 +2,7 @@ package com.classpilot.organization.presentation.rest;
 
 import com.classpilot.organization.application.service.SchoolClassService;
 import com.classpilot.organization.domain.model.SchoolClass;
+import com.classpilot.organization.domain.model.SchoolSection;
 import com.classpilot.shared.api.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -47,12 +48,39 @@ public class SchoolClassController {
                 schoolClassService.listActiveClasses(institutionId), "Classes retrieved successfully", correlationId));
     }
 
+    @PostMapping("/classes/{classId}/sections")
+    public ResponseEntity<ApiResponse<SectionResponse>> createSection(
+            @PathVariable String classId,
+            @Valid @RequestBody CreateSectionRequest request,
+            @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
+        SchoolSection section = schoolClassService.createSection(classId, request.name(), request.code());
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(
+                new SectionResponse(
+                        section.getId(), classId, section.getName(), section.getCode(), section.getStatus()),
+                "Section created successfully", correlationId));
+    }
+
+    @GetMapping("/role-requests/classes/{classId}/sections")
+    public ResponseEntity<ApiResponse<List<SchoolClassService.SectionSummary>>> listSections(
+            @PathVariable String classId,
+            @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
+        return ResponseEntity.ok(ApiResponse.success(
+                schoolClassService.listActiveSections(classId),
+                "Sections retrieved successfully",
+                correlationId));
+    }
+
     @PostMapping("/classes/{classId}/teachers")
     public ResponseEntity<ApiResponse<Void>> assignTeacher(
             @PathVariable String classId,
             @Valid @RequestBody AssignTeacherRequest request,
             @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
-        schoolClassService.assignTeacher(classId, request.teacherUserId());
+        schoolClassService.assignTeacher(
+                classId,
+                request.teacherUserId(),
+                Boolean.TRUE.equals(request.classTeacher()),
+                request.sectionId(),
+                request.teachingSubject());
         return ResponseEntity.ok(ApiResponse.success(null, "Teacher assigned successfully", correlationId));
     }
 
@@ -72,7 +100,20 @@ public class SchoolClassController {
             @Pattern(regexp = "^[A-Za-z0-9][A-Za-z0-9 _-]*$") String code) {
     }
 
-    public record AssignTeacherRequest(@NotBlank @Size(max = 36) String teacherUserId) {
+    public record AssignTeacherRequest(
+            @NotBlank @Size(max = 36) String teacherUserId,
+            Boolean classTeacher,
+            @Size(max = 36) String sectionId,
+            @Size(max = 100) String teachingSubject) {
+    }
+
+    public record CreateSectionRequest(
+            @NotBlank @Size(max = 80) String name,
+            @NotBlank @Size(max = 30)
+            @Pattern(regexp = "^[A-Za-z0-9][A-Za-z0-9 _-]*$") String code) {
+    }
+
+    public record SectionResponse(String id, String classId, String name, String code, String status) {
     }
 
     public record ClassResponse(

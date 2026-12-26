@@ -1,6 +1,7 @@
 package com.classpilot.shared.identity.domain.model;
 
 import com.classpilot.organization.domain.model.SchoolClass;
+import com.classpilot.organization.domain.model.SchoolSection;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -30,6 +31,10 @@ public class ClassStudentMembership {
     @JoinColumn(name = "class_id", nullable = false)
     private SchoolClass schoolClass;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "section_id")
+    private SchoolSection section;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "student_user_id", nullable = false)
     private User student;
@@ -44,10 +49,54 @@ public class ClassStudentMembership {
     }
 
     public ClassStudentMembership(SchoolClass schoolClass, User student) {
+        this(schoolClass, null, student);
+    }
+
+    public ClassStudentMembership(SchoolClass schoolClass, SchoolSection section, User student) {
         this.id = UUID.randomUUID().toString();
         this.schoolClass = schoolClass;
+        this.section = section;
         this.student = student;
         this.status = "ACTIVE";
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public SchoolClass getSchoolClass() {
+        return schoolClass;
+    }
+
+    public SchoolSection getSection() {
+        return section;
+    }
+
+    public void assignSection(SchoolSection section) {
+        if (section != null && !section.getSchoolClass().getId().equals(schoolClass.getId())) {
+            throw new IllegalArgumentException("Section must belong to the assigned class");
+        }
+        this.section = section;
+    }
+
+    public void reassign(SchoolClass schoolClass, SchoolSection section) {
+        if (section != null && !section.getSchoolClass().getId().equals(schoolClass.getId())) {
+            throw new IllegalArgumentException("Section must belong to the assigned class");
+        }
+        this.schoolClass = schoolClass;
+        this.section = section;
+    }
+
+    public User getStudent() {
+        return student;
+    }
+
+    public void activate() {
+        status = "ACTIVE";
+    }
+
+    public void revoke() {
+        status = "INACTIVE";
     }
 
     @PrePersist

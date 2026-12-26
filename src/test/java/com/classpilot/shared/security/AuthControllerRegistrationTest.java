@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.classpilot.shared.api.ApiExceptionHandler;
 import com.classpilot.shared.identity.application.dto.RegisterUserRequest;
 import com.classpilot.shared.identity.application.service.UserRegistrationService;
+import com.classpilot.shared.identity.application.service.PasswordManagementService;
 import com.classpilot.shared.identity.domain.model.User;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +36,8 @@ class AuthControllerRegistrationTest {
             org.mockito.Mockito.mock(FirebaseAuthenticationService.class);
     private final AuthorizationContextService authorizationContextService =
             org.mockito.Mockito.mock(AuthorizationContextService.class);
+    private final PasswordManagementService passwordManagementService =
+            org.mockito.Mockito.mock(PasswordManagementService.class);
     private final AuthenticationManager authenticationManager = org.mockito.Mockito.mock(AuthenticationManager.class);
     private final JwtTokenService jwtTokenService = org.mockito.Mockito.mock(JwtTokenService.class);
     private MockMvc mockMvc;
@@ -46,7 +49,8 @@ class AuthControllerRegistrationTest {
                 authenticationManager,
                 jwtTokenService,
                 firebaseAuthenticationService,
-                authorizationContextService);
+                authorizationContextService,
+                passwordManagementService);
         LocalValidatorFactoryBean validatorFactory = new LocalValidatorFactoryBean();
         validatorFactory.afterPropertiesSet();
         AuthController controller = new AuthController(
@@ -54,7 +58,8 @@ class AuthControllerRegistrationTest {
                 jwtTokenService,
                 userRegistrationService,
                 firebaseAuthenticationService,
-                authorizationContextService);
+                authorizationContextService,
+                passwordManagementService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new ApiExceptionHandler())
                 .setValidator(validatorFactory)

@@ -117,7 +117,8 @@ public class AuthorizationContextService {
                 user.getUsername(),
                 user.getDisplayName(),
                 platformRoles,
-                organizationAccess);
+                organizationAccess,
+                user.mustChangePassword());
     }
 
     @Transactional(readOnly = true)

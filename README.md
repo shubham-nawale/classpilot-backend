@@ -42,6 +42,31 @@ Then open:
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - Actuator health: http://localhost:8080/actuator/health
 
+## Local end-to-end seed data
+
+Generate CSV manifests and the six student-import workbooks without making API
+calls:
+
+```powershell
+python scripts/e2e_seed.py --prepare-only
+```
+
+To seed a running local backend, run the same script without `--prepare-only`.
+It creates three organizations, one school and one coaching center per
+organization, one organization admin and one institution admin per institution,
+and 15 students per institution. The script creates accounts, submits and
+approves admin role requests, creates a class and division in each institution,
+then previews and imports each student workbook through the REST API.
+
+The script prompts for the configured Super Admin password and one password for
+the generated admin accounts; it does not save either password. Set
+`CLASSPILOT_ADMIN_USERNAME`, `CLASSPILOT_ADMIN_PASSWORD`, or
+`E2E_USER_PASSWORD` in the environment to avoid the corresponding prompt. CSV
+files and workbooks are written under `build/e2e-seed/<run-id>/` before API
+calls. Imported student temporary passwords are returned once by the API and
+saved to `seed-results.json` in that directory. Keep that file private. By
+default the script refuses to write to any host except localhost.
+
 ## Project layout
 
 ```text
@@ -49,6 +74,7 @@ classpilot-backend/
 ├── .github/workflows
 ├── docs/
 ├── gradle/
+├── scripts/
 ├── src/
 ├── .env.example
 ├── .gitignore

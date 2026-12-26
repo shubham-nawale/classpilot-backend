@@ -78,6 +78,7 @@ public class JwtTokenService {
                 .setSubject(authentication.getName())
                 .claim("userId", context.userId())
                 .claim("displayName", context.displayName())
+                .claim("mustChangePassword", context.mustChangePassword())
                 .claim("role", role)
                 .claim("roles", roles)
                 .claim("orgId", activeOrganizationId)

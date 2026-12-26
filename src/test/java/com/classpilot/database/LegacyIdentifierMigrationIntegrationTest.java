@@ -48,7 +48,7 @@ class LegacyIdentifierMigrationIntegrationTest {
                 .load();
         flyway.migrate();
 
-        assertEquals("14", flyway.info().current().getVersion().getVersion());
+        assertEquals("15", flyway.info().current().getVersion().getVersion());
         assertEquals("42", jdbcTemplate.queryForObject(
                 "SELECT id FROM organizations WHERE code = 'LEGACY-ORG'",
                 String.class));
