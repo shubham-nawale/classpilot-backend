@@ -3,6 +3,7 @@ package com.classpilot.shared.role.domain;
 import com.classpilot.organization.domain.model.Institution;
 import com.classpilot.organization.domain.model.Organization;
 import com.classpilot.organization.domain.model.SchoolClass;
+import com.classpilot.organization.domain.model.SchoolSection;
 import com.classpilot.shared.identity.domain.model.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -19,6 +20,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 
 @Entity
@@ -50,6 +52,28 @@ public class RoleRequest {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "class_id")
     private SchoolClass schoolClass;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "section_id")
+    private SchoolSection section;
+
+    @Column(name = "student_date_of_birth")
+    private LocalDate studentDateOfBirth;
+
+    @Column(name = "student_gender", length = 30)
+    private String studentGender;
+
+    @Column(name = "guardian_name", length = 150)
+    private String guardianName;
+
+    @Column(name = "guardian_relationship", length = 40)
+    private String guardianRelationship;
+
+    @Column(name = "guardian_phone", length = 30)
+    private String guardianPhone;
+
+    @Column(name = "guardian_email", length = 254)
+    private String guardianEmail;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "requested_role", nullable = false, length = 30)
@@ -88,11 +112,34 @@ public class RoleRequest {
             Institution institution,
             SchoolClass schoolClass,
             RoleRequestRole requestedRole) {
+        this(requester, organization, institution, schoolClass, null, requestedRole, null, null, null, null, null, null);
+    }
+
+    public RoleRequest(
+            User requester,
+            Organization organization,
+            Institution institution,
+            SchoolClass schoolClass,
+            SchoolSection section,
+            RoleRequestRole requestedRole,
+            LocalDate studentDateOfBirth,
+            String studentGender,
+            String guardianName,
+            String guardianRelationship,
+            String guardianPhone,
+            String guardianEmail) {
         this.requester = requester;
         this.organization = organization;
         this.institution = institution;
         this.schoolClass = schoolClass;
+        this.section = section;
         this.requestedRole = requestedRole;
+        this.studentDateOfBirth = studentDateOfBirth;
+        this.studentGender = normalize(studentGender);
+        this.guardianName = normalize(guardianName);
+        this.guardianRelationship = normalize(guardianRelationship);
+        this.guardianPhone = normalize(guardianPhone);
+        this.guardianEmail = normalize(guardianEmail);
         this.status = RoleRequestStatus.PENDING;
     }
 
@@ -122,10 +169,53 @@ public class RoleRequest {
                 : null;
     }
 
+    public void updateDetails(
+            Organization organization,
+            Institution institution,
+            SchoolClass schoolClass,
+            RoleRequestRole requestedRole) {
+        updateDetails(organization, institution, schoolClass, null, requestedRole,
+                studentDateOfBirth, studentGender, guardianName, guardianRelationship, guardianPhone, guardianEmail);
+    }
+
+    public void updateDetails(
+            Organization organization,
+            Institution institution,
+            SchoolClass schoolClass,
+            SchoolSection section,
+            RoleRequestRole requestedRole,
+            LocalDate studentDateOfBirth,
+            String studentGender,
+            String guardianName,
+            String guardianRelationship,
+            String guardianPhone,
+            String guardianEmail) {
+        this.organization = organization;
+        this.institution = institution;
+        this.schoolClass = schoolClass;
+        this.section = section;
+        this.requestedRole = requestedRole;
+        this.studentDateOfBirth = studentDateOfBirth;
+        this.studentGender = normalize(studentGender);
+        this.guardianName = normalize(guardianName);
+        this.guardianRelationship = normalize(guardianRelationship);
+        this.guardianPhone = normalize(guardianPhone);
+        this.guardianEmail = normalize(guardianEmail);
+        this.openKey = buildOpenKey();
+        if (status == RoleRequestStatus.NEEDS_INFORMATION) {
+            transitionTo(RoleRequestStatus.PENDING, null);
+        }
+    }
+
     private String buildOpenKey() {
         return requester.getId() + ":" + organization.getId() + ":"
                 + (institution == null ? "-" : institution.getId()) + ":"
-                + (schoolClass == null ? "-" : schoolClass.getId()) + ":" + requestedRole.name();
+                + (schoolClass == null ? "-" : schoolClass.getId()) + ":"
+                + (section == null ? "-" : section.getId()) + ":" + requestedRole.name();
+    }
+
+    private static String normalize(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     public String getId() { return id; }
@@ -133,6 +223,13 @@ public class RoleRequest {
     public Organization getOrganization() { return organization; }
     public Institution getInstitution() { return institution; }
     public SchoolClass getSchoolClass() { return schoolClass; }
+    public SchoolSection getSection() { return section; }
+    public LocalDate getStudentDateOfBirth() { return studentDateOfBirth; }
+    public String getStudentGender() { return studentGender; }
+    public String getGuardianName() { return guardianName; }
+    public String getGuardianRelationship() { return guardianRelationship; }
+    public String getGuardianPhone() { return guardianPhone; }
+    public String getGuardianEmail() { return guardianEmail; }
     public RoleRequestRole getRequestedRole() { return requestedRole; }
     public RoleRequestStatus getStatus() { return status; }
     public User getLastReviewer() { return lastReviewer; }

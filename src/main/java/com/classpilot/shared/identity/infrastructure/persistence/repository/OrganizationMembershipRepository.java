@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface OrganizationMembershipRepository extends JpaRepository<OrganizationMembership, String> {
     Optional<OrganizationMembership> findByOrganizationIdAndUserId(String organizationId, String userId);
 
+    List<OrganizationMembership> findByOrganizationIdAndStatus(String organizationId, String status);
+
     List<OrganizationMembership> findByOrganizationIdAndStatusAndRoleIn(
             String organizationId,
             String status,

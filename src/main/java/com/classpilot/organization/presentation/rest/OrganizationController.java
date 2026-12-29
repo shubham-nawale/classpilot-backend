@@ -6,6 +6,7 @@ import com.classpilot.organization.application.service.OrganizationService;
 import com.classpilot.organization.domain.model.Organization;
 import com.classpilot.shared.api.ApiResponse;
 import java.time.Instant;
+import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,6 +27,17 @@ public class OrganizationController {
 
     public OrganizationController(OrganizationService organizationService) {
         this.organizationService = organizationService;
+    }
+
+    @GetMapping("/organizations")
+    @PreAuthorize("hasRole('SUPER_ADMIN')")
+    public ResponseEntity<ApiResponse<List<OrganizationResponse>>> listOrganizations(
+            @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
+        List<OrganizationResponse> organizations = organizationService.listActiveOrganizations().stream()
+                .map(this::toResponse)
+                .toList();
+        return ResponseEntity.ok(ApiResponse.success(
+                organizations, "Active organizations retrieved", correlationId));
     }
 
     @PostMapping("/organizations")

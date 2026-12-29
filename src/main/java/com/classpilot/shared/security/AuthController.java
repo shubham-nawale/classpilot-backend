@@ -1,6 +1,7 @@
 package com.classpilot.shared.security;
 
 import com.classpilot.shared.identity.application.dto.RegisterUserRequest;
+import com.classpilot.shared.identity.application.service.PasswordManagementService;
 import com.classpilot.shared.identity.application.service.UserRegistrationService;
 import com.classpilot.shared.api.ApiResponse;
 import com.classpilot.shared.identity.domain.model.User;
@@ -34,18 +35,21 @@ public class AuthController {
     private final UserRegistrationService userRegistrationService;
     private final FirebaseAuthenticationService firebaseAuthenticationService;
     private final AuthorizationContextService authorizationContextService;
+    private final PasswordManagementService passwordManagementService;
 
     public AuthController(
             AuthenticationManager authenticationManager,
             JwtTokenService jwtTokenService,
             UserRegistrationService userRegistrationService,
             FirebaseAuthenticationService firebaseAuthenticationService,
-            AuthorizationContextService authorizationContextService) {
+            AuthorizationContextService authorizationContextService,
+            PasswordManagementService passwordManagementService) {
         this.authenticationManager = authenticationManager;
         this.jwtTokenService = jwtTokenService;
         this.userRegistrationService = userRegistrationService;
         this.firebaseAuthenticationService = firebaseAuthenticationService;
         this.authorizationContextService = authorizationContextService;
+        this.passwordManagementService = passwordManagementService;
     }
 
     @PostMapping("/auth/firebase")
@@ -81,7 +85,8 @@ public class AuthController {
                 context.username(),
                 context.displayName(),
                 context.platformRoles(),
-                organizations);
+                organizations,
+                context.mustChangePassword());
         String token = jwtTokenService.generateToken(
                 authentication,
                 scopedContext,
@@ -136,6 +141,23 @@ public class AuthController {
         }
     }
 
+    @PostMapping("/auth/password")
+    public ResponseEntity<ApiResponse<Map<String, String>>> changeTemporaryPassword(
+            Authentication authentication,
+            @Valid @RequestBody ChangePasswordRequest request,
+            @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
+        passwordManagementService.changeTemporaryPassword(authentication.getName(), request.newPassword());
+        UserAuthorizationContext context = authorizationContextService.load(authentication);
+        String activeOrganizationId = context.organizations().size() == 1
+                ? context.organizations().get(0).organizationId()
+                : null;
+        String token = jwtTokenService.generateToken(authentication, context, activeOrganizationId);
+        return ResponseEntity.ok(ApiResponse.success(
+                Map.of("token", token, "tokenType", "Bearer", "username", context.username()),
+                "Password updated successfully",
+                correlationId));
+    }
+
     @PostMapping("/auth/register")
     public ResponseEntity<ApiResponse<RegisteredUserResponse>> register(
             @Valid @RequestBody RegisterUserRequest request,
@@ -159,6 +181,10 @@ public class AuthController {
             @NotBlank
             @Size(max = 72)
             String password) {
+    }
+
+    public record ChangePasswordRequest(
+            @NotBlank @Size(min = 8, max = 72) String newPassword) {
     }
 
     public record FirebaseLoginRequest(

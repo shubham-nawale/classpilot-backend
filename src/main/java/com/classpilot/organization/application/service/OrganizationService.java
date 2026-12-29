@@ -2,8 +2,10 @@ package com.classpilot.organization.application.service;
 
 import com.classpilot.organization.application.dto.CreateOrganizationRequest;
 import com.classpilot.organization.application.dto.UpdateOrganizationRequest;
+import com.classpilot.organization.domain.enums.OrganizationStatus;
 import com.classpilot.organization.domain.model.Organization;
 import com.classpilot.organization.domain.repository.OrganizationRepository;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.http.HttpStatus;
@@ -36,6 +38,11 @@ public class OrganizationService {
     public Organization getOrganization(String organizationId) {
         return organizationRepository.findById(organizationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Organization not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Organization> listActiveOrganizations() {
+        return organizationRepository.findByStatusOrderByNameAsc(OrganizationStatus.ACTIVE);
     }
 
     @Transactional

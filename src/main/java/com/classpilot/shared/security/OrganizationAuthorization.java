@@ -42,6 +42,46 @@ public class OrganizationAuthorization {
                 .orElse(false);
     }
 
+    public boolean canManageInstitutionClasses(String institutionId) {
+        Authentication authentication = currentAuthentication();
+        if (hasAuthority(authentication, "ROLE_SUPER_ADMIN") || canManageInstitution(institutionId)) {
+            return true;
+        }
+        if (!hasAuthority(authentication, "ROLE_INSTITUTION_ADMIN")) {
+            return false;
+        }
+        // Direct active membership is the scope when no organization context has been selected yet.
+        if (TenantContext.DEFAULT_TENANT_ID.equals(TenantContext.getCurrentTenantId())) {
+            return jdbcTemplate.queryForList("""
+                    SELECT i.organization_id
+                    FROM institution_memberships im
+                    JOIN users u ON u.id = im.user_id
+                    JOIN institutions i ON i.id = im.institution_id
+                    JOIN organizations o ON o.id = i.organization_id
+                    WHERE u.username = ?
+                      AND im.institution_id = ?
+                      AND im.role IN ('INSTITUTION_ADMIN', 'ADMIN')
+                      AND im.status = 'ACTIVE'
+                      AND i.status = 'ACTIVE'
+                      AND o.status = 'ACTIVE'
+                    """, String.class, authentication.getName(), institutionId)
+                    .size() > 0;
+        }
+        return jdbcTemplate.queryForList("""
+                SELECT i.organization_id
+                FROM institution_memberships im
+                JOIN users u ON u.id = im.user_id
+                JOIN institutions i ON i.id = im.institution_id
+                WHERE u.username = ?
+                  AND im.institution_id = ?
+                  AND im.role IN ('INSTITUTION_ADMIN', 'ADMIN')
+                  AND im.status = 'ACTIVE'
+                  AND i.status = 'ACTIVE'
+                  AND i.organization_id = ?
+                """, String.class, authentication.getName(), institutionId, TenantContext.getCurrentTenantId())
+                .size() > 0;
+    }
+
     private java.util.Optional<String> organizationIdForInstitution(String institutionId) {
         List<String> organizationIds = jdbcTemplate.queryForList(
                 "SELECT organization_id FROM institutions WHERE id = ?",

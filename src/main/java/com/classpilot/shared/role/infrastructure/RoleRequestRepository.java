@@ -22,4 +22,12 @@ public interface RoleRequestRepository extends JpaRepository<RoleRequest, String
             String classId,
             RoleRequestRole requestedRole,
             List<RoleRequestStatus> statuses);
+    boolean existsByRequester_IdAndOrganization_IdAndInstitution_IdAndSchoolClass_IdAndSection_IdAndRequestedRoleAndStatusIn(
+            String requesterId,
+            String organizationId,
+            String institutionId,
+            String classId,
+            String sectionId,
+            RoleRequestRole requestedRole,
+            List<RoleRequestStatus> statuses);
 }

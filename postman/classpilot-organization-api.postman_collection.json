@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "d85c7312-89a8-4d6e-b12c-42d2f1663c21",
     "name": "ClassPilot - API and End-to-End Flow",
-    "description": "Organization API positive/negative coverage plus the End-to-End Flow folder for registration, login, role authorization, Super Admin organization setup, organization-context selection, and institution CRUD. Set adminPassword to the configured CLASSPILOT_ADMIN_PASSWORD. Run the collection in order on a disposable local/test database; generated users and organizations are not deleted. The End-to-End Flow also includes organization-admin and institution-admin role requests, institution-scoped student review, privilege-boundary checks, and duplicate/missing-class negative cases.",
+    "description": "Local full-stack API workflow for signup, authentication, tenant setup, role review, class and division provisioning, and student records. Set adminPassword before running the End-to-End Flow folder. Class setup creates Standards 5?10 with A/B/C divisions; the student import requests use the included postman/fixtures workbooks.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -148,6 +148,146 @@
     },
     {
       "key": "roleRequestVersion",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sectionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade5ClassId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade6ClassId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade7ClassId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade8ClassId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade9ClassId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade10ClassId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade5DivisionAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade5DivisionBId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade5DivisionCId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade6DivisionAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade6DivisionBId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade6DivisionCId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade7DivisionAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade7DivisionBId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade7DivisionCId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade8DivisionAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade8DivisionBId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade8DivisionCId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade9DivisionAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade9DivisionBId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade9DivisionCId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade10DivisionAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade10DivisionBId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade10DivisionCId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentProfileId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentProfileVersion",
       "value": "",
       "type": "string"
     }
@@ -1618,14 +1758,14 @@
               }
             },
             {
-              "name": "Create class for teacher and student requests",
+              "name": "Create Standard 5 for the enrollment workflow",
               "event": [
                 {
                   "listen": "prerequest",
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.collectionVariables.set('classCode', 'E2E-' + Date.now());"
+                      "pm.collectionVariables.set('classCode', 'STD-5');"
                     ]
                   }
                 },
@@ -1634,9 +1774,13 @@
                   "script": {
                     "type": "text/javascript",
                     "exec": [
-                      "pm.test('Class is created', function () {",
+                      "pm.test('Standard 5 is created for the enrollment workflow', function () {",
                       "  pm.response.to.have.status(201);",
-                      "  pm.collectionVariables.set('classId', pm.response.json().data.id);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('STD-5');",
+                      "  pm.collectionVariables.set('classId', body.data.id);",
+                      "  pm.collectionVariables.set('grade5ClassId', body.data.id);",
                       "});"
                     ]
                   }
@@ -1662,7 +1806,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Postman E2E Class\",\n  \"code\": \"{{classCode}}\"\n}",
+                  "raw": "{\n  \"name\": \"Standard 5\",\n  \"code\": \"STD-5\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -1670,6 +1814,1406 @@
                   }
                 },
                 "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes"
+              }
+            },
+            {
+              "name": "Create Standard 5 Division A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 5 Division A is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('A');",
+                      "  pm.collectionVariables.set('grade5DivisionAId', body.data.id);",
+                      "  pm.collectionVariables.set('sectionId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade5ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 5 Division B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 5 Division B is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('B');",
+                      "  pm.collectionVariables.set('grade5DivisionBId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade5ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division B\",\n  \"code\": \"B\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 5 Division C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 5 Division C is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('C');",
+                      "  pm.collectionVariables.set('grade5DivisionCId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade5ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division C\",\n  \"code\": \"C\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 6",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 6 is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('STD-6');",
+                      "  pm.collectionVariables.set('grade6ClassId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Standard 6\",\n  \"code\": \"STD-6\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 6 Division A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 6 Division A is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('A');",
+                      "  pm.collectionVariables.set('grade6DivisionAId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade6ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 6 Division B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 6 Division B is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('B');",
+                      "  pm.collectionVariables.set('grade6DivisionBId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade6ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division B\",\n  \"code\": \"B\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 6 Division C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 6 Division C is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('C');",
+                      "  pm.collectionVariables.set('grade6DivisionCId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade6ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division C\",\n  \"code\": \"C\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 7",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 7 is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('STD-7');",
+                      "  pm.collectionVariables.set('grade7ClassId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Standard 7\",\n  \"code\": \"STD-7\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 7 Division A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 7 Division A is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('A');",
+                      "  pm.collectionVariables.set('grade7DivisionAId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade7ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 7 Division B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 7 Division B is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('B');",
+                      "  pm.collectionVariables.set('grade7DivisionBId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade7ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division B\",\n  \"code\": \"B\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 7 Division C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 7 Division C is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('C');",
+                      "  pm.collectionVariables.set('grade7DivisionCId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade7ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division C\",\n  \"code\": \"C\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 8",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 8 is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('STD-8');",
+                      "  pm.collectionVariables.set('grade8ClassId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Standard 8\",\n  \"code\": \"STD-8\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 8 Division A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 8 Division A is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('A');",
+                      "  pm.collectionVariables.set('grade8DivisionAId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade8ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 8 Division B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 8 Division B is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('B');",
+                      "  pm.collectionVariables.set('grade8DivisionBId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade8ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division B\",\n  \"code\": \"B\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 8 Division C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 8 Division C is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('C');",
+                      "  pm.collectionVariables.set('grade8DivisionCId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade8ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division C\",\n  \"code\": \"C\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 9",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 9 is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('STD-9');",
+                      "  pm.collectionVariables.set('grade9ClassId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Standard 9\",\n  \"code\": \"STD-9\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 9 Division A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 9 Division A is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('A');",
+                      "  pm.collectionVariables.set('grade9DivisionAId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade9ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 9 Division B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 9 Division B is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('B');",
+                      "  pm.collectionVariables.set('grade9DivisionBId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade9ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division B\",\n  \"code\": \"B\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 9 Division C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 9 Division C is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('C');",
+                      "  pm.collectionVariables.set('grade9DivisionCId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade9ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division C\",\n  \"code\": \"C\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 10",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 10 is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('STD-10');",
+                      "  pm.collectionVariables.set('grade10ClassId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Standard 10\",\n  \"code\": \"STD-10\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 10 Division A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 10 Division A is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('A');",
+                      "  pm.collectionVariables.set('grade10DivisionAId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade10ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 10 Division B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 10 Division B is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('B');",
+                      "  pm.collectionVariables.set('grade10DivisionBId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade10ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division B\",\n  \"code\": \"B\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 10 Division C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 10 Division C is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('C');",
+                      "  pm.collectionVariables.set('grade10DivisionCId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade10ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division C\",\n  \"code\": \"C\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List classes and verify Standards 5 to 10",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('All six standard classes are available', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const classes = pm.response.json().data;",
+                      "  pm.expect(classes).to.be.an('array');",
+                      "  for (let grade = 5; grade <= 10; grade++) {",
+                      "    pm.expect(classes.some(function (item) { return item.code === 'STD-' + grade; })).to.eql(true);",
+                      "  }",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/role-requests/institutions/{{institutionId}}/classes"
+              }
+            },
+            {
+              "name": "List Standard 5 divisions and verify A, B, C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 5 has divisions A, B, and C', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const sections = pm.response.json().data;",
+                      "  for (const code of ['A', 'B', 'C']) {",
+                      "    pm.expect(sections.some(function (item) { return item.code === code; })).to.eql(true);",
+                      "  }",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/role-requests/classes/{{grade5ClassId}}/sections"
+              }
+            },
+            {
+              "name": "Reject duplicate Standard 5 class code",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Duplicate class code is rejected', function () {",
+                      "  pm.response.to.have.status(409);",
+                      "  pm.expect(pm.response.json().success).to.eql(false);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Duplicate Standard 5\",\n  \"code\": \"STD-5\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Reject duplicate Standard 5 Division A code",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Duplicate division code is rejected', function () {",
+                      "  pm.response.to.have.status(409);",
+                      "  pm.expect(pm.response.json().success).to.eql(false);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade5ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Duplicate Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Reject invalid class code",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Invalid class code is rejected', function () {",
+                      "  pm.response.to.have.status(400);",
+                      "  pm.expect(pm.response.json().success).to.eql(false);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Invalid Class\",\n  \"code\": \"BAD/5\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Reject invalid division code",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Invalid division code is rejected', function () {",
+                      "  pm.response.to.have.status(400);",
+                      "  pm.expect(pm.response.json().success).to.eql(false);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade5ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Invalid Division\",\n  \"code\": \"A?\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
               }
             },
             {
@@ -2136,6 +3680,7 @@
                     "exec": [
                       "pm.test('Student account is registered', function () {",
                       "  pm.response.to.have.status(201);",
+                      "  pm.collectionVariables.set('studentUserId', pm.response.json().data.id);",
                       "});"
                     ]
                   }
@@ -2288,7 +3833,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"role\": \"STUDENT\",\n  \"institutionId\": \"{{institutionId}}\",\n  \"classId\": \"{{classId}}\",\n  \"message\": \"Please add me to this class.\"\n}",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"role\": \"STUDENT\",\n  \"institutionId\": \"{{institutionId}}\",\n  \"classId\": \"{{classId}}\",\n  \"message\": \"Please add me to this class.\",\n  \"sectionId\": \"{{sectionId}}\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2491,6 +4036,362 @@
                 },
                 "header": [],
                 "url": "{{baseUrl}}/api/v1/role-requests/mine"
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Student profile and import verification",
+          "item": [
+            {
+              "name": "List student profiles as Institution Admin",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Approved student has a complete institution profile', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const profiles = pm.response.json().data;",
+                      "  const profile = profiles.find(function (item) { return item.userId === pm.collectionVariables.get('studentUserId'); });",
+                      "  pm.expect(profile).to.be.an('object');",
+                      "  pm.expect(profile.admissionNumber).to.be.a('string').and.not.empty;",
+                      "  pm.collectionVariables.set('studentProfileId', profile.profileId);",
+                      "  pm.collectionVariables.set('studentProfileVersion', profile.version);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students"
+              }
+            },
+            {
+              "name": "Update approved student profile and class placement",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Institution Admin can update the student profile', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const profile = pm.response.json().data;",
+                      "  pm.expect(profile.generalRegisterNumber).to.eql('PM-E2E-GRN-01');",
+                      "  pm.expect(profile.classPlacements[0].sectionName).to.eql('Division A');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/{{studentProfileId}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedVersion\": {{studentProfileVersion}},\n  \"generalRegisterNumber\": \"PM-E2E-GRN-01\",\n  \"dateOfBirth\": null,\n  \"gender\": null,\n  \"casteCategory\": null,\n  \"classId\": \"{{grade5ClassId}}\",\n  \"sectionId\": \"{{sectionId}}\",\n  \"guardians\": [],\n  \"addresses\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List student roster",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Roster includes approved students and their placement', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const roster = pm.response.json().data;",
+                      "  pm.expect(roster.some(function (item) { return item.studentId === pm.collectionVariables.get('studentUserId'); })).to.eql(true);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/roster"
+              }
+            },
+            {
+              "name": "Reject student profile list for student account",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Student cannot read the institution profile list', function () {",
+                      "  pm.response.to.have.status(403);",
+                      "  pm.expect(pm.response.json().success).to.eql(false);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students"
+              }
+            },
+            {
+              "name": "Get student import workbook template",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Student import template is an XLSX download', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/import/template"
+              }
+            },
+            {
+              "name": "Preview valid student import workbook",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Valid workbook preview is accepted without errors', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const preview = pm.response.json().data;",
+                      "  pm.expect(preview.validRows).to.eql(1);",
+                      "  pm.expect(preview.invalidRows).to.eql(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/import/preview",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "postman/fixtures/students-valid.xlsx"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Import valid student workbook",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Valid student workbook creates an account', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const result = pm.response.json().data;",
+                      "  pm.expect(result.importedCount).to.eql(1);",
+                      "  pm.expect(result.students[0].temporaryPassword).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/import",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "postman/fixtures/students-valid.xlsx"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Verify imported student appears in roster",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Imported student appears in the institution roster', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const roster = pm.response.json().data;",
+                      "  pm.expect(roster.some(function (item) { return item.name === 'Postman Import Student'; })).to.eql(true);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/roster"
+              }
+            },
+            {
+              "name": "Preview duplicate student rows",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Workbook duplicate is flagged before commit', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const preview = pm.response.json().data;",
+                      "  pm.expect(preview.invalidRows).to.be.greaterThan(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/import/preview",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "postman/fixtures/students-duplicate.xlsx"
+                    }
+                  ]
+                }
               }
             }
           ]

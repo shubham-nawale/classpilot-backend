@@ -17,6 +17,8 @@ public interface UserRepository
 
     boolean existsByEmail(String email);
 
+    boolean existsByEmailIgnoreCase(String email);
+
     Optional<User> findByIdAndStatus(
             String id,
             UserStatus status

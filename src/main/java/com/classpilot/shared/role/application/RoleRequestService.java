@@ -3,10 +3,12 @@ package com.classpilot.shared.role.application;
 import com.classpilot.organization.domain.model.Institution;
 import com.classpilot.organization.domain.model.Organization;
 import com.classpilot.organization.domain.model.SchoolClass;
+import com.classpilot.organization.domain.model.SchoolSection;
 import com.classpilot.organization.domain.enums.InstitutionStatus;
 import com.classpilot.organization.domain.repository.InstitutionRepository;
 import com.classpilot.organization.domain.repository.OrganizationRepository;
 import com.classpilot.organization.domain.repository.SchoolClassRepository;
+import com.classpilot.organization.domain.repository.SchoolSectionRepository;
 import com.classpilot.shared.identity.domain.model.ClassStudentMembership;
 import com.classpilot.shared.identity.domain.model.InstitutionMembership;
 import com.classpilot.shared.identity.domain.model.OrganizationMembership;
@@ -23,7 +25,9 @@ import com.classpilot.shared.role.domain.RoleRequestStatus;
 import com.classpilot.shared.role.infrastructure.RoleRequestMessageRepository;
 import com.classpilot.shared.role.infrastructure.RoleRequestRepository;
 import com.classpilot.shared.tenant.TenantContext;
+import com.classpilot.student.application.StudentProfileService;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -49,10 +53,12 @@ public class RoleRequestService {
     private final OrganizationRepository organizationRepository;
     private final InstitutionRepository institutionRepository;
     private final SchoolClassRepository schoolClassRepository;
+    private final SchoolSectionRepository schoolSectionRepository;
     private final UserRepository userRepository;
     private final OrganizationMembershipRepository organizationMembershipRepository;
     private final InstitutionMembershipRepository institutionMembershipRepository;
     private final ClassStudentMembershipRepository classStudentMembershipRepository;
+    private final StudentProfileService studentProfileService;
 
     public RoleRequestService(
             RoleRequestRepository requestRepository,
@@ -60,19 +66,23 @@ public class RoleRequestService {
             OrganizationRepository organizationRepository,
             InstitutionRepository institutionRepository,
             SchoolClassRepository schoolClassRepository,
+            SchoolSectionRepository schoolSectionRepository,
             UserRepository userRepository,
             OrganizationMembershipRepository organizationMembershipRepository,
             InstitutionMembershipRepository institutionMembershipRepository,
-            ClassStudentMembershipRepository classStudentMembershipRepository) {
+            ClassStudentMembershipRepository classStudentMembershipRepository,
+            StudentProfileService studentProfileService) {
         this.requestRepository = requestRepository;
         this.messageRepository = messageRepository;
         this.organizationRepository = organizationRepository;
         this.institutionRepository = institutionRepository;
         this.schoolClassRepository = schoolClassRepository;
+        this.schoolSectionRepository = schoolSectionRepository;
         this.userRepository = userRepository;
         this.organizationMembershipRepository = organizationMembershipRepository;
         this.institutionMembershipRepository = institutionMembershipRepository;
         this.classStudentMembershipRepository = classStudentMembershipRepository;
+        this.studentProfileService = studentProfileService;
     }
 
     @Transactional
@@ -82,13 +92,14 @@ public class RoleRequestService {
         RoleRequestRole requestedRole = parseRole(command.role());
         Institution institution = null;
         SchoolClass schoolClass = null;
+        SchoolSection section = null;
 
         if (requestedRole != RoleRequestRole.ORGANIZATION_ADMIN) {
             if (command.institutionId() == null || command.institutionId().isBlank()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Institution is required for this role");
             }
             institution = activeInstitution(command.institutionId(), organization.getId());
-        } else if (command.institutionId() != null || command.classId() != null) {
+        } else if (command.institutionId() != null || command.classId() != null || command.sectionId() != null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Organization admin requests cannot target an institution or class");
         }
 
@@ -101,16 +112,24 @@ public class RoleRequestService {
             if (!schoolClass.getInstitution().getId().equals(institution.getId())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected class does not belong to the institution");
             }
-        } else if (command.classId() != null) {
+            section = activeSection(command.sectionId(), schoolClass);
+            validateStudentRequestDetails(
+                    command.studentDateOfBirth(),
+                    command.guardianName(),
+                    command.guardianRelationship(),
+                    command.guardianPhone(),
+                    command.guardianEmail());
+        } else if (command.classId() != null || command.sectionId() != null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only student requests can target a class");
         }
 
         rejectExistingRole(requester, organization, institution, requestedRole);
-        if (requestRepository.existsByRequester_IdAndOrganization_IdAndInstitution_IdAndSchoolClass_IdAndRequestedRoleAndStatusIn(
+        if (requestRepository.existsByRequester_IdAndOrganization_IdAndInstitution_IdAndSchoolClass_IdAndSection_IdAndRequestedRoleAndStatusIn(
                 requester.getId(),
                 organization.getId(),
                 institution == null ? null : institution.getId(),
                 schoolClass == null ? null : schoolClass.getId(),
+                section == null ? null : section.getId(),
                 requestedRole,
                 OPEN_STATUSES)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An open request for this role already exists");
@@ -119,7 +138,18 @@ public class RoleRequestService {
         RoleRequest request;
         try {
             request = requestRepository.saveAndFlush(new RoleRequest(
-                    requester, organization, institution, schoolClass, requestedRole));
+                    requester,
+                    organization,
+                    institution,
+                    schoolClass,
+                    section,
+                    requestedRole,
+                    command.studentDateOfBirth(),
+                    command.studentGender(),
+                    command.guardianName(),
+                    command.guardianRelationship(),
+                    command.guardianPhone(),
+                    command.guardianEmail()));
         } catch (org.springframework.dao.DataIntegrityViolationException exception) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "An open request for this role already exists", exception);
@@ -140,6 +170,117 @@ public class RoleRequestService {
         return requestRepository.findByRequesterIdOrderByCreatedAtDesc(requester.getId()).stream()
                 .map(this::detailsDto)
                 .toList();
+    }
+
+    @Transactional
+    public RequestDetails update(
+            Authentication authentication,
+            String requestId,
+            UpdateRequest command) {
+        RoleRequest request = loadRequest(requestId);
+        User requester = requirePersistedUser(authentication);
+        if (!request.getRequester().getId().equals(requester.getId())) {
+            throw new AccessDeniedException("Only the requester can edit this role request");
+        }
+        if (!OPEN_STATUSES.contains(request.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Resolved requests cannot be edited");
+        }
+        if (request.getVersion() == null || !Objects.equals(request.getVersion(), command.expectedVersion())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "This request changed; refresh it before editing");
+        }
+
+        Organization organization = activeOrganization(command.organizationId());
+        RoleRequestRole requestedRole = parseRole(command.role());
+        Institution institution = null;
+        SchoolClass schoolClass = null;
+        SchoolSection section = null;
+
+        if (requestedRole != RoleRequestRole.ORGANIZATION_ADMIN) {
+            if (command.institutionId() == null || command.institutionId().isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Institution is required for this role");
+            }
+            institution = activeInstitution(command.institutionId(), organization.getId());
+        } else if (command.institutionId() != null || command.classId() != null || command.sectionId() != null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Organization admin requests cannot target an institution or class");
+        }
+
+        if (requestedRole == RoleRequestRole.STUDENT) {
+            if (command.classId() == null || command.classId().isBlank()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A class is required for student requests");
+            }
+            schoolClass = schoolClassRepository.findByIdAndStatus(command.classId(), "ACTIVE")
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Class not found"));
+            if (!schoolClass.getInstitution().getId().equals(institution.getId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Selected class does not belong to the institution");
+            }
+            section = activeSection(command.sectionId(), schoolClass);
+            validateStudentRequestDetails(
+                    command.studentDateOfBirth(),
+                    command.guardianName(),
+                    command.guardianRelationship(),
+                    command.guardianPhone(),
+                    command.guardianEmail());
+        } else if (command.classId() != null || command.sectionId() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only student requests can target a class");
+        }
+
+        boolean detailsChanged = !request.getOrganization().getId().equals(organization.getId())
+                || request.getRequestedRole() != requestedRole
+                || !Objects.equals(
+                        request.getInstitution() == null ? null : request.getInstitution().getId(),
+                        institution == null ? null : institution.getId())
+                || !Objects.equals(
+                        request.getSchoolClass() == null ? null : request.getSchoolClass().getId(),
+                        schoolClass == null ? null : schoolClass.getId())
+                || !Objects.equals(
+                        request.getSection() == null ? null : request.getSection().getId(),
+                        section == null ? null : section.getId())
+                || !Objects.equals(request.getStudentDateOfBirth(), command.studentDateOfBirth())
+                || !Objects.equals(request.getStudentGender(), normalize(command.studentGender()))
+                || !Objects.equals(request.getGuardianName(), normalize(command.guardianName()))
+                || !Objects.equals(request.getGuardianRelationship(), normalize(command.guardianRelationship()))
+                || !Objects.equals(request.getGuardianPhone(), normalize(command.guardianPhone()))
+                || !Objects.equals(request.getGuardianEmail(), normalize(command.guardianEmail()));
+        if (!detailsChanged) {
+            return detailsDto(request);
+        }
+
+        rejectExistingRole(requester, organization, institution, requestedRole);
+        if (requestRepository.existsByRequester_IdAndOrganization_IdAndInstitution_IdAndSchoolClass_IdAndSection_IdAndRequestedRoleAndStatusIn(
+                requester.getId(),
+                organization.getId(),
+                institution == null ? null : institution.getId(),
+                schoolClass == null ? null : schoolClass.getId(),
+                section == null ? null : section.getId(),
+                requestedRole,
+                OPEN_STATUSES)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "An open request for this role already exists");
+        }
+
+        request.updateDetails(
+                organization,
+                institution,
+                schoolClass,
+                section,
+                requestedRole,
+                command.studentDateOfBirth(),
+                command.studentGender(),
+                command.guardianName(),
+                command.guardianRelationship(),
+                command.guardianPhone(),
+                command.guardianEmail());
+        try {
+            requestRepository.saveAndFlush(request);
+        } catch (org.springframework.dao.DataIntegrityViolationException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "An open request for this role already exists", exception);
+        } catch (org.springframework.orm.ObjectOptimisticLockingFailureException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "This request changed; refresh it before editing", exception);
+        }
+        return detailsDto(request);
     }
 
     @Transactional(readOnly = true)
@@ -280,6 +421,17 @@ public class RoleRequestService {
         if (!request.getOrganization().getId().equals(TenantContext.getCurrentTenantId())) {
             return false;
         }
+        if (request.getRequestedRole() == RoleRequestRole.STUDENT) {
+            if (hasAuthority(authentication, "ROLE_TEACHER")
+                    && request.getInstitution() != null
+                    && institutionMembershipRepository
+                            .findByInstitutionIdAndUserId(request.getInstitution().getId(), actor.getId())
+                            .filter(membership -> "ACTIVE".equals(membership.getStatus())
+                                    && "TEACHER".equals(membership.getRole()))
+                            .isPresent()) {
+                return true;
+            }
+        }
         if (request.getRequestedRole() == RoleRequestRole.ORGANIZATION_ADMIN) {
             return false;
         }
@@ -322,11 +474,14 @@ public class RoleRequestService {
         institutionMembershipRepository.save(membership);
 
         if (request.getRequestedRole() == RoleRequestRole.STUDENT) {
+            studentProfileService.createFromApprovedRequest(request);
             var classMembership = classStudentMembershipRepository
                     .findBySchoolClass_IdAndStudent_Id(
                             request.getSchoolClass().getId(), request.getRequester().getId())
                     .orElseGet(() -> new ClassStudentMembership(
-                            request.getSchoolClass(), request.getRequester()));
+                            request.getSchoolClass(), request.getSection(), request.getRequester()));
+            classMembership.assignSection(request.getSection());
+            classMembership.activate();
             classStudentMembershipRepository.save(classMembership);
         }
     }
@@ -367,7 +522,15 @@ public class RoleRequestService {
                 request.getInstitution() == null ? null : request.getInstitution().getName(),
                 request.getSchoolClass() == null ? null : request.getSchoolClass().getId(),
                 request.getSchoolClass() == null ? null : request.getSchoolClass().getName(),
+                request.getSection() == null ? null : request.getSection().getId(),
+                request.getSection() == null ? null : request.getSection().getName(),
                 request.getRequestedRole().name(),
+                request.getStudentDateOfBirth(),
+                request.getStudentGender(),
+                request.getGuardianName(),
+                request.getGuardianRelationship(),
+                request.getGuardianPhone(),
+                request.getGuardianEmail(),
                 request.getStatus().name(),
                 request.getCreatedAt(),
                 request.getUpdatedAt(),
@@ -427,6 +590,43 @@ public class RoleRequestService {
         return institution;
     }
 
+    private SchoolSection activeSection(String sectionId, SchoolClass schoolClass) {
+        if (sectionId == null || sectionId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A section/division is required for student requests");
+        }
+        SchoolSection section = schoolSectionRepository.findByIdAndStatus(sectionId, "ACTIVE")
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Section not found"));
+        if (!section.getSchoolClass().getId().equals(schoolClass.getId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Selected section does not belong to this class");
+        }
+        return section;
+    }
+
+    private void validateStudentRequestDetails(
+            LocalDate dateOfBirth,
+            String guardianName,
+            String guardianRelationship,
+            String guardianPhone,
+            String guardianEmail) {
+        if (dateOfBirth == null || dateOfBirth.isAfter(java.time.LocalDate.now())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A valid student date of birth is required");
+        }
+        if (guardianName == null || guardianName.isBlank()
+                || guardianRelationship == null || guardianRelationship.isBlank()
+                || guardianPhone == null || !guardianPhone.trim().matches("^[+0-9() .-]{7,30}$")) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Guardian name, relationship, and a valid phone number are required");
+        }
+        if (guardianEmail != null && !guardianEmail.isBlank()
+                && !guardianEmail.trim().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Guardian email is invalid");
+        }
+    }
+
+    private String normalize(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
     private RoleRequestRole parseRole(String role) {
         try {
             return RoleRequestRole.valueOf(role.trim().toUpperCase(Locale.ROOT));
@@ -456,7 +656,35 @@ public class RoleRequestService {
             String role,
             String institutionId,
             String classId,
-            String message) {
+            String sectionId,
+            String message,
+            LocalDate studentDateOfBirth,
+            String studentGender,
+            String guardianName,
+            String guardianRelationship,
+            String guardianPhone,
+            String guardianEmail) {
+        public SubmitRequest(String organizationId, String role, String institutionId, String classId, String message) {
+            this(organizationId, role, institutionId, classId, null, message, null, null, null, null, null, null);
+        }
+    }
+
+    public record UpdateRequest(
+            String organizationId,
+            String role,
+            String institutionId,
+            String classId,
+            String sectionId,
+            Long expectedVersion,
+            LocalDate studentDateOfBirth,
+            String studentGender,
+            String guardianName,
+            String guardianRelationship,
+            String guardianPhone,
+            String guardianEmail) {
+        public UpdateRequest(String organizationId, String role, String institutionId, String classId, Long version) {
+            this(organizationId, role, institutionId, classId, null, version, null, null, null, null, null, null);
+        }
     }
 
     public record ReviewRequest(String decision, String message, Long expectedVersion) {
@@ -473,7 +701,15 @@ public class RoleRequestService {
             String institutionName,
             String classId,
             String className,
+            String sectionId,
+            String sectionName,
             String requestedRole,
+            LocalDate studentDateOfBirth,
+            String studentGender,
+            String guardianName,
+            String guardianRelationship,
+            String guardianPhone,
+            String guardianEmail,
             String status,
             Instant createdAt,
             Instant updatedAt,

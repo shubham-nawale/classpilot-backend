@@ -92,9 +92,17 @@ public class OrganizationMembership {
         return status;
     }
 
+    public Long getVersion() {
+        return version;
+    }
+
     public void grantRole(String role) {
         this.role = role;
         this.status = "ACTIVE";
+    }
+
+    public void revoke() {
+        this.status = "REMOVED";
     }
 
     @PrePersist

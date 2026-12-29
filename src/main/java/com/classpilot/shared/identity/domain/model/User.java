@@ -89,6 +89,9 @@ public class User {
     )
     private Long version;
 
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword;
+
     protected User() {
         // Required by JPA.
     }
@@ -229,5 +232,17 @@ public class User {
 
     public Long getVersion() {
         return version;
+    }
+
+    public boolean mustChangePassword() {
+        return mustChangePassword;
+    }
+
+    public void requirePasswordChange() {
+        mustChangePassword = true;
+    }
+
+    public void completePasswordChange() {
+        mustChangePassword = false;
     }
 }
