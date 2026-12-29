@@ -1336,6 +1336,23 @@ paths:
           $ref: '#/components/responses/ConflictError'
 
   /api/v1/organizations:
+    get:
+      tags:
+        - Organizations
+      summary: List active organizations for platform administrators
+      description: Restricted to platform administrators.
+      operationId: listActiveOrganizations
+      responses:
+        '200':
+          description: Active organizations retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrganizationList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
     post:
       tags:
         - Organizations
@@ -2067,6 +2084,18 @@ components:
           properties:
             data:
               $ref: '#/components/schemas/Organization'
+
+    ApiResponseOrganizationList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Organization'
 
     CreateInstitutionRequest:
       type: object
