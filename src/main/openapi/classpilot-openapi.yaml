@@ -1,20 +1,2941 @@
 openapi: 3.0.1
+
 info:
   title: ClassPilot API
-  description: OpenAPI contract for the ClassPilot backend foundation.
-  version: 0.1.0
+  description: >-
+    Contract-first REST API for ClassPilot, a multi-tenant education
+    management platform serving schools, coaching institutes, and
+    educational organizations.
+  version: 0.2.0
+  contact:
+    name: ClassPilot Engineering
+
 servers:
   - url: http://localhost:8080
+    description: Local development server
+
+security:
+  - bearerAuth: []
+
+tags:
+  - name: System
+    description: Health and authenticated-user endpoints
+  - name: Authentication
+    description: Authentication endpoints
+  - name: Organizations
+    description: Organization management
+  - name: Institutions
+    description: Institution management
+  - name: Role requests
+    description: Role assignment requests, reviewer queues, and class routing
+  - name: Students
+    description: Student profiles, class placement, and enrollment imports
+  - name: Analytics
+    description: Role-scoped dashboard summaries
+  - name: Learning
+    description: Role-scoped class, attendance, performance, results, and achievement records
+
 paths:
-  /api/health:
+  /api/v1/health:
     get:
-      summary: Health check
+      tags:
+        - System
+      summary: Get service health status
       operationId: getHealth
+      security: []
       responses:
         '200':
-          description: Application is healthy
+          description: Service is healthy
           content:
-            text/plain:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseString'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/system/me:
+    get:
+      tags:
+        - System
+      summary: Get current authenticated user
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: Current authenticated user resolved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseCurrentUser'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/analytics/platform:
+    get:
+      tags:
+        - Analytics
+      summary: Get platform-wide analytics
+      description: Returns aggregate counts without personal data. Restricted to platform super administrators.
+      operationId: getPlatformAnalytics
+      responses:
+        '200':
+          description: Platform analytics retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponsePlatformAnalytics'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Authenticate with username and password
+      description: >-
+        Authenticates a configured administrator or registered user and
+        returns a bearer token whose roles reflect the user's platform roles
+        and active organization context. The token also lists the organizations
+        and institution roles associated with the user.
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseLoginResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/auth/password:
+    post:
+      tags:
+        - Authentication
+      summary: Change a temporary password
+      description: >-
+        Changes the password for a user required to reset a temporary
+        credential. The response contains a replacement bearer token with
+        the normal user permissions restored.
+      operationId: changeTemporaryPassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '200':
+          description: Password changed and a replacement token issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseLoginResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register a user account
+      description: >-
+        Creates an active user account with the standard user role.
+        This public endpoint never grants administrator privileges.
+      operationId: registerUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterUserRequest'
+      responses:
+        '201':
+          description: User account created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRegisteredUser'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/auth/firebase:
+    post:
+      tags:
+        - Authentication
+      summary: Exchange a Firebase Google or phone identity for a ClassPilot token
+      description: >-
+        Verifies a Firebase ID token, creates a standard user account on first
+        sign-in, and returns a ClassPilot bearer token. Only Google and phone
+        authentication providers are accepted.
+      operationId: authenticateFirebaseIdentity
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FirebaseLoginRequest'
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseFirebaseLoginResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '503':
+          description: Firebase authentication is not configured
+
+  /api/v1/auth/organization-context:
+    post:
+      tags:
+        - Authentication
+      summary: Select an organization authorization context
+      description: >-
+        Issues a replacement ClassPilot bearer token scoped to an organization
+        the authenticated user belongs to. Platform super administrators may
+        select any active organization.
+      operationId: selectOrganizationAuthorizationContext
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationContextRequest'
+      responses:
+        '200':
+          description: Organization authorization context selected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrganizationContextToken'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          description: The user is not a member of the requested organization
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/organizations/{organizationId}/role-assignments:
+    get:
+      tags:
+        - Role assignments
+      summary: List active organization and institution roles
+      operationId: listOrganizationRoleAssignments
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      responses:
+        '200':
+          description: Active roles within the organization
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleAssignmentList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/organizations/{organizationId}/role-assignments/{userId}:
+    put:
+      tags:
+        - Role assignments
+      summary: Update a user's organization role
+      operationId: updateOrganizationRoleAssignment
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRoleAssignment'
+      responses:
+        '200':
+          description: Role updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleAssignment'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+    delete:
+      tags:
+        - Role assignments
+      summary: Revoke a user's organization role
+      operationId: revokeOrganizationRoleAssignment
+      parameters:
+        - name: organizationId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+        - name: expectedVersion
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Role revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleAssignment'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/institutions/{institutionId}/role-assignments:
+    get:
+      tags:
+        - Role assignments
+      summary: List active roles in an institution
+      operationId: listInstitutionRoleAssignments
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      responses:
+        '200':
+          description: Active roles within the institution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleAssignmentList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/institutions/{institutionId}/role-assignments/{userId}:
+    put:
+      tags:
+        - Role assignments
+      summary: Update a user's institution role
+      operationId: updateInstitutionRoleAssignment
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRoleAssignment'
+      responses:
+        '200':
+          description: Role updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleAssignment'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+    delete:
+      tags:
+        - Role assignments
+      summary: Revoke a user's institution role
+      operationId: revokeInstitutionRoleAssignment
+      parameters:
+        - name: institutionId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+        - name: expectedVersion
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Role revoked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleAssignment'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/role-requests:
+    post:
+      tags:
+        - Role requests
+      summary: Submit a role request
+      description: >-
+        Organization administrator requests route to platform Super Admins.
+        Institution administrator requests are routed to active Organization
+        Admins in the organization and remain visible to platform Super Admins.
+        Teacher, student, and parent requests route to Institution Admins
+        with an active membership in the requested institution. Student
+        requests require a class but not an assigned teacher.
+      operationId: submitRoleRequest
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitRoleRequest'
+      responses:
+        '201':
+          description: Request submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleRequest'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/role-requests/mine:
+    get:
+      tags:
+        - Role requests
+      summary: List the current user's role requests
+      operationId: listMyRoleRequests
+      responses:
+        '200':
+          description: Role requests submitted by the current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleRequestList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/role-requests/{requestId}:
+    patch:
+      tags:
+        - Role requests
+      summary: Edit the current user's open role request
+      operationId: updateMyRoleRequest
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRoleRequest'
+      responses:
+        '200':
+          description: Updated role request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleRequest'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/role-requests/inbox:
+    get:
+      tags:
+        - Role requests
+      summary: List role requests routed to the current reviewer
+      description: >-
+        Super Admins receive organization administrator requests and can
+        oversee Institution Admin requests across organizations. Every
+        Organization Admin receives Institution Admin requests within their
+        active organization. Institution Admins receive teacher, student, and
+        parent requests only for institutions where they have an active
+        membership.
+      operationId: listRoleRequestInbox
+      responses:
+        '200':
+          description: Requests available to the current reviewer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleRequestList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/v1/role-requests/organization-admin:
+    get:
+      tags:
+        - Role requests
+      summary: List all organization administrator requests
+      description: Restricted to platform Super Admins; includes pending and resolved requests.
+      operationId: listOrganizationAdminRequests
+      responses:
+        '200':
+          description: Organization administrator request history
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleRequestList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/role-requests/{requestId}/messages:
+    post:
+      tags:
+        - Role requests
+      summary: Add a message to a role request
+      operationId: addRoleRequestMessage
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoleRequestMessage'
+      responses:
+        '200':
+          description: Message added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleRequest'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/role-requests/{requestId}/review:
+    post:
+      tags:
+        - Role requests
+      summary: Approve, decline, or request more information
+      operationId: reviewRoleRequest
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewRoleRequest'
+      responses:
+        '200':
+          description: Request reviewed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseRoleRequest'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/role-requests/organizations/{organizationId}/institutions:
+    get:
+      tags:
+        - Role requests
+      summary: List active institutions available for a role request
+      operationId: listRoleRequestInstitutions
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: Active institution identifiers and names
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseInstitutionSummaryList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/role-requests/institutions/{institutionId}/classes:
+    get:
+      tags:
+        - Role requests
+      summary: List active classes available for student requests
+      operationId: listRoleRequestClasses
+      parameters:
+        - $ref: '#/components/parameters/InstitutionId'
+      responses:
+        '200':
+          description: Active classes available in the institution
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/role-requests/classes/{classId}/sections:
+    get:
+      tags:
+        - Role requests
+      summary: List active divisions for a class
+      operationId: listRoleRequestClassSections
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      responses:
+        '200':
+          description: Active divisions available for student enrollment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseSchoolSectionList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/teachers/me/classes:
+    get:
+      tags:
+        - Learning
+      summary: List the signed-in teacher's assigned classes
+      description: >-
+        Only active class assignments with an active teacher membership are returned.
+        Class-teacher assignments include their designated division and teaching subject.
+      operationId: listAssignedLearningClasses
+      responses:
+        '200':
+          description: Assigned classes retrieved
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/organizations/{organizationId}/learning/classes:
+    get:
+      tags:
+        - Learning
+      summary: List classes in the active organization
+      description: Organization administrators can access classes in their selected organization; platform administrators can access organizations they manage.
+      operationId: listOrganizationLearningClasses
+      parameters:
+        - $ref: '#/components/parameters/OrganizationId'
+      responses:
+        '200':
+          description: Active organization classes retrieved
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/institutions/{institutionId}/learning/classes:
+    get:
+      tags:
+        - Learning
+      summary: List classes for an institution administrator
+      description: Institution administrators are limited to institutions where they have an active administrator membership.
+      operationId: listInstitutionLearningClasses
+      parameters:
+        - $ref: '#/components/parameters/InstitutionId'
+      responses:
+        '200':
+          description: Active institution classes retrieved
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/classes/{classId}/dashboard:
+    get:
+      tags:
+        - Learning
+      summary: Get class attendance and performance metrics
+      description: Organization administrators may access in-scope classes; teachers may access only actively assigned classes.
+      operationId: getClassLearningDashboard
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+      responses:
+        '200':
+          description: Class metrics, attendance counts, average performance, and top performers
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/classes/{classId}/students:
+    get:
+      tags:
+        - Learning
+      summary: List active students in an accessible class
+      operationId: listClassLearningStudents
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+      responses:
+        '200':
+          description: Basic student summaries for the class roster
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/classes/{classId}/students/{studentId}:
+    get:
+      tags:
+        - Learning
+      summary: Get a class student's learning records
+      operationId: getClassStudentLearningDetails
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+        - name: studentId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      responses:
+        '200':
+          description: Student summary, class attendance, assessment results, and achievements
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/classes/{classId}/attendance:
+    get:
+      tags:
+        - Learning
+      summary: List class attendance for a date
+      operationId: getClassAttendance
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+        - name: date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Class roster with recorded attendance for the requested date
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    put:
+      tags:
+        - Learning
+      summary: Create or update class attendance
+      operationId: saveClassAttendance
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, entries]
+              properties:
+                date:
+                  type: string
+                  format: date
+                entries:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [studentId, status]
+                    properties:
+                      studentId:
+                        type: string
+                        maxLength: 36
+                      status:
+                        type: string
+                        enum: [PRESENT, ABSENT, LATE, EXCUSED]
+                      note:
+                        type: string
+                        maxLength: 300
+      responses:
+        '200':
+          description: Attendance saved
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/classes/{classId}/assessments:
+    get:
+      tags:
+        - Learning
+      summary: List class assessments
+      operationId: listClassAssessments
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+      responses:
+        '200':
+          description: Assessments for the class
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+    post:
+      tags:
+        - Learning
+      summary: Create a class assessment
+      operationId: createClassAssessment
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, date, maximumScore]
+              properties:
+                title:
+                  type: string
+                  maxLength: 120
+                description:
+                  type: string
+                  maxLength: 500
+                date:
+                  type: string
+                  format: date
+                maximumScore:
+                  type: number
+                  minimum: 0.01
+                sectionId:
+                  type: string
+                  maxLength: 36
+      responses:
+        '201':
+          description: Assessment created
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/classes/{classId}/assessments/{assessmentId}/results:
+    get:
+      tags:
+        - Learning
+      summary: List results for an assessment
+      operationId: listAssessmentResults
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+        - name: assessmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      responses:
+        '200':
+          description: Assessment results
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    put:
+      tags:
+        - Learning
+      summary: Create or update assessment results
+      operationId: saveAssessmentResults
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+        - name: assessmentId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [results]
+              properties:
+                results:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [studentId, score]
+                    properties:
+                      studentId:
+                        type: string
+                        maxLength: 36
+                      score:
+                        type: number
+                        minimum: 0
+                      feedback:
+                        type: string
+                        maxLength: 500
+      responses:
+        '200':
+          description: Assessment results saved
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/classes/{classId}/achievements:
+    get:
+      tags:
+        - Learning
+      summary: List class achievements
+      operationId: listClassAchievements
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+      responses:
+        '200':
+          description: Student achievements for the class
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+    post:
+      tags:
+        - Learning
+      summary: Record a student achievement
+      operationId: createStudentAchievement
+      parameters:
+        - $ref: '#/components/parameters/ClassId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [studentId, title, category, date]
+              properties:
+                studentId:
+                  type: string
+                  maxLength: 36
+                title:
+                  type: string
+                  maxLength: 120
+                category:
+                  type: string
+                  maxLength: 40
+                description:
+                  type: string
+                  maxLength: 1000
+                date:
+                  type: string
+                  format: date
+      responses:
+        '201':
+          description: Student achievement recorded
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/students/me/learning:
+    get:
+      tags:
+        - Learning
+      summary: Get the signed-in student's learning records
+      description: Returns only records belonging to the authenticated student; no student identifier is accepted.
+      operationId: getMyLearningRecords
+      responses:
+        '200':
+          description: The student's own attendance, assessment results, and achievements
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/institutions/{institutionId}/classes:
+    post:
+      tags:
+        - Institutions
+      summary: Create a class in an institution
+      operationId: createSchoolClass
+      parameters:
+        - $ref: '#/components/parameters/InstitutionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSchoolClassRequest'
+      responses:
+        '201':
+          description: Class created
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/classes/{classId}/sections:
+    post:
+      tags:
+        - Institutions
+      summary: Create a division within a class
+      operationId: createSchoolSection
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSchoolSectionRequest'
+      responses:
+        '201':
+          description: Division created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseSchoolSection'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/institutions/{institutionId}/students:
+    get:
+      tags:
+        - Students
+      summary: List student profiles for an institution
+      operationId: listInstitutionStudents
+      parameters:
+        - $ref: '#/components/parameters/InstitutionId'
+      responses:
+        '200':
+          description: Student profiles, guardians, addresses, and placement
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseStudentProfileList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+    parameters:
+      - $ref: '#/components/parameters/InstitutionId'
+
+  /api/v1/institutions/{institutionId}/students/roster:
+    get:
+      tags:
+        - Students
+      summary: List basic student roster details for institution staff
+      operationId: listInstitutionStudentRoster
+      parameters:
+        - $ref: '#/components/parameters/InstitutionId'
+      responses:
+        '200':
+          description: Student names, admission identifiers, and class placements
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseStudentRosterList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /api/v1/institutions/{institutionId}/students/{profileId}:
+    put:
+      tags:
+        - Students
+      summary: Update a student's profile and placement
+      operationId: updateStudentProfile
+      parameters:
+        - $ref: '#/components/parameters/InstitutionId'
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateStudentProfileRequest'
+      responses:
+        '200':
+          description: Student profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseStudentProfile'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/institutions/{institutionId}/students/import/template:
+    get:
+      tags:
+        - Students
+      summary: Download the student import workbook template
+      operationId: downloadStudentImportTemplate
+      parameters:
+        - $ref: '#/components/parameters/InstitutionId'
+      responses:
+        '200':
+          description: XLSX workbook containing the import headers and examples
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
               schema:
                 type: string
-                example: OK
+                format: binary
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/institutions/{institutionId}/students/import/preview:
+    post:
+      tags:
+        - Students
+      summary: Validate a student import workbook without creating accounts
+      description: >-
+        Detects duplicate email addresses, General Register Numbers, and
+        possible duplicate students by normalized name and date of birth or
+        by name and guardian phone number.
+        Invalid rows must be corrected before commit; commit repeats all
+        validation and creates no accounts when any row is invalid.
+      operationId: previewStudentImport
+      parameters:
+        - $ref: '#/components/parameters/InstitutionId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StudentImportWorkbook'
+      responses:
+        '200':
+          description: Validation results for each workbook row
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseStudentImportPreview'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/institutions/{institutionId}/students/import:
+    post:
+      tags:
+        - Students
+      summary: Create student accounts from a validated workbook
+      operationId: importStudents
+      parameters:
+        - $ref: '#/components/parameters/InstitutionId'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StudentImportWorkbook'
+      responses:
+        '200':
+          description: Imported records and one-time temporary credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseStudentImportResult'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /api/v1/classes/{classId}/teachers:
+    post:
+      tags:
+        - Institutions
+      summary: Assign an active institution teacher to a class or division
+      operationId: assignClassTeacher
+      parameters:
+        - name: classId
+          in: path
+          required: true
+          schema:
+            type: string
+            maxLength: 36
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignClassTeacherRequest'
+      responses:
+        '200':
+          description: Teacher assigned
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /api/v1/organizations:
+    get:
+      tags:
+        - Organizations
+      summary: List active organizations for platform administrators
+      description: Restricted to platform administrators.
+      operationId: listActiveOrganizations
+      responses:
+        '200':
+          description: Active organizations retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrganizationList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+    post:
+      tags:
+        - Organizations
+      summary: Create an organization
+      description: >-
+        Creates an organization. Requires an authenticated platform
+        administrator. The organization identifier, status, timestamps,
+        and ownership information are server-managed.
+      operationId: createOrganization
+      x-required-roles:
+        - PLATFORM_ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrganizationRequest'
+      responses:
+        '201':
+          description: Organization created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrganization'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/organizations/{organizationId}:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+
+    get:
+      tags:
+        - Organizations
+      summary: Get an organization
+      description: >-
+        Retrieves an organization only when the authenticated user has
+        permission to access it.
+      operationId: getOrganization
+      responses:
+        '200':
+          description: Organization retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrganization'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    patch:
+      tags:
+        - Organizations
+      summary: Update an organization
+      description: >-
+        Updates permitted organization fields. Organization identifiers,
+        ownership, and system-managed fields cannot be modified.
+      operationId: updateOrganization
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOrganizationRequest'
+      responses:
+        '200':
+          description: Organization updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrganization'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/organizations/{organizationId}/institutions:
+    parameters:
+      - $ref: '#/components/parameters/OrganizationId'
+
+    post:
+      tags:
+        - Institutions
+      summary: Create an institution
+      description: >-
+        Creates an institution belonging to the specified organization.
+        Requires platform-administrator access or an authorized
+        organization-administrator membership.
+      operationId: createInstitution
+      x-required-roles:
+        - PLATFORM_ADMIN
+        - ORGANIZATION_ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateInstitutionRequest'
+      responses:
+        '201':
+          description: Institution created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseInstitution'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    get:
+      tags:
+        - Institutions
+      summary: List institutions belonging to an organization
+      description: >-
+        Returns a paginated list of institutions belonging to the
+        specified organization. Results must be scoped to the
+        authenticated user's permissions.
+      operationId: listInstitutions
+      parameters:
+        - name: page
+          in: query
+          description: Zero-based page number
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          example: 0
+
+        - name: size
+          in: query
+          description: Number of records per page; maximum 100
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          example: 20
+
+        - name: sortBy
+          in: query
+          description: Field used to sort the result
+          required: false
+          schema:
+            type: string
+            enum:
+              - name
+              - code
+              - createdAt
+            default: name
+
+        - name: direction
+          in: query
+          description: Sort direction
+          required: false
+          schema:
+            type: string
+            enum:
+              - ASC
+              - DESC
+            default: ASC
+
+      responses:
+        '200':
+          description: Institutions retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseInstitutionPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /api/v1/institutions/{institutionId}:
+    parameters:
+      - $ref: '#/components/parameters/InstitutionId'
+
+    get:
+      tags:
+        - Institutions
+      summary: Get an institution
+      description: >-
+        Retrieves an institution only when the authenticated user has
+        permission to access its organization and institution.
+      operationId: getInstitution
+      responses:
+        '200':
+          description: Institution retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseInstitution'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+    patch:
+      tags:
+        - Institutions
+      summary: Update an institution
+      description: >-
+        Updates permitted institution fields. Institution identifiers
+        and organization ownership cannot be changed through this endpoint.
+      operationId: updateInstitution
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateInstitutionRequest'
+      responses:
+        '200':
+          description: Institution updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseInstitution'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT bearer token issued by ClassPilot authentication.
+
+  parameters:
+    OrganizationId:
+      name: organizationId
+      in: path
+      required: true
+      description: Identifier of the organization
+      schema:
+        type: string
+        minLength: 1
+      example: org-001
+
+    InstitutionId:
+      name: institutionId
+      in: path
+      required: true
+      description: Identifier of the institution
+      schema:
+        type: string
+        minLength: 1
+      example: inst-001
+
+    ClassId:
+      name: classId
+      in: path
+      required: true
+      description: Identifier of the class
+      schema:
+        type: string
+        maxLength: 36
+
+  schemas:
+    ErrorDetail:
+      type: object
+      required:
+        - code
+        - message
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: Request validation failed
+
+    ApiResponseBase:
+      type: object
+      required:
+        - success
+        - message
+        - timestamp
+        - correlationId
+        - errors
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: Operation completed successfully
+        data:
+          nullable: true
+        timestamp:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+          nullable: true
+          example: 7af5fd42-74ca-4632-af9d-91d06c7d5559
+        errors:
+          type: array
+          items:
+            type: string
+          example: []
+
+    ApiResponseString:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              type: string
+              example: OK
+
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - username
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: test-admin
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 72
+          writeOnly: true
+
+    ChangePasswordRequest:
+      type: object
+      additionalProperties: false
+      required: [newPassword]
+      properties:
+        newPassword:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          writeOnly: true
+
+    RegisterUserRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - username
+        - email
+        - displayName
+        - password
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 80
+          pattern: '^[A-Za-z0-9._-]+$'
+          example: alex.morgan
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: alex@school.edu
+        displayName:
+          type: string
+          minLength: 2
+          maxLength: 150
+          example: Alex Morgan
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          writeOnly: true
+
+    FirebaseLoginRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - idToken
+      properties:
+        idToken:
+          type: string
+          minLength: 1
+          maxLength: 8192
+          writeOnly: true
+
+    FirebaseLoginResponse:
+      type: object
+      required:
+        - token
+        - tokenType
+        - username
+        - displayName
+      properties:
+        token:
+          type: string
+        tokenType:
+          type: string
+          enum:
+            - Bearer
+        username:
+          type: string
+        displayName:
+          type: string
+
+    OrganizationContextRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - organizationId
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+
+    OrganizationContextToken:
+      type: object
+      required:
+        - token
+        - tokenType
+        - username
+        - organizationId
+        - organizationName
+      properties:
+        token:
+          type: string
+        tokenType:
+          type: string
+          enum:
+            - Bearer
+        username:
+          type: string
+        organizationId:
+          type: string
+          format: uuid
+        organizationName:
+          type: string
+
+    ApiResponseOrganizationContextToken:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/OrganizationContextToken'
+
+    ApiResponseFirebaseLoginResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/FirebaseLoginResponse'
+
+    RegisteredUser:
+      type: object
+      required:
+        - id
+        - username
+        - email
+        - displayName
+        - status
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        displayName:
+          type: string
+        status:
+          type: string
+          enum:
+            - ACTIVE
+        createdAt:
+          type: string
+          format: date-time
+
+    ApiResponseRegisteredUser:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/RegisteredUser'
+
+    LoginResponse:
+      type: object
+      required:
+        - token
+        - tokenType
+      properties:
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiJ9.example.signature
+        tokenType:
+          type: string
+          enum:
+            - Bearer
+          example: Bearer
+
+    CurrentUser:
+      type: object
+      required:
+        - username
+        - tenantId
+        - roles
+      properties:
+        username:
+          type: string
+          example: test-admin
+        tenantId:
+          type: string
+          description: Existing tenant identifier from the authentication implementation
+          example: default
+        roles:
+          type: array
+          items:
+            type: string
+          example:
+            - ROLE_ADMIN
+
+    PlatformAnalytics:
+      type: object
+      required: [organizations, institutions, classes, divisions, students]
+      properties:
+        organizations:
+          type: integer
+          format: int64
+        institutions:
+          type: integer
+          format: int64
+        classes:
+          type: integer
+          format: int64
+        divisions:
+          type: integer
+          format: int64
+        students:
+          type: integer
+          format: int64
+
+    ApiResponsePlatformAnalytics:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/PlatformAnalytics'
+
+    ApiResponseLoginResponse:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/LoginResponse'
+
+    ApiResponseCurrentUser:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/CurrentUser'
+
+    OrganizationStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - SUSPENDED
+        - INACTIVE
+      example: ACTIVE
+
+    InstitutionStatus:
+      type: string
+      enum:
+        - ACTIVE
+        - SUSPENDED
+        - INACTIVE
+      example: ACTIVE
+
+    InstitutionType:
+      type: string
+      enum:
+        - SCHOOL
+        - COACHING
+        - OTHER
+      example: SCHOOL
+
+    CreateOrganizationRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - code
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+          example: Sunrise Education Group
+        code:
+          type: string
+          minLength: 2
+          maxLength: 50
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_-]*$'
+          description: >-
+            Organization code. The server normalizes the code according
+            to the documented case-sensitivity policy.
+          example: SUNRISE-GROUP
+
+    UpdateOrganizationRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+          example: Sunrise Education Group India
+
+    Organization:
+      type: object
+      required:
+        - id
+        - name
+        - code
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          example: org-001
+        name:
+          type: string
+          example: Sunrise Education Group
+        code:
+          type: string
+          example: SUNRISE-GROUP
+        status:
+          $ref: '#/components/schemas/OrganizationStatus'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ApiResponseOrganization:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/Organization'
+
+    ApiResponseOrganizationList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Organization'
+
+    CreateInstitutionRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+        - code
+        - institutionType
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+          example: Sunrise Public School
+        code:
+          type: string
+          minLength: 2
+          maxLength: 50
+          pattern: '^[A-Za-z0-9][A-Za-z0-9_-]*$'
+          example: SUNRISE-PUBLIC
+        institutionType:
+          $ref: '#/components/schemas/InstitutionType'
+
+    UpdateInstitutionRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 150
+          example: Sunrise Public School - Main Campus
+
+    Institution:
+      type: object
+      required:
+        - id
+        - organizationId
+        - name
+        - code
+        - institutionType
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          example: inst-001
+        organizationId:
+          type: string
+          example: org-001
+        name:
+          type: string
+          example: Sunrise Public School
+        code:
+          type: string
+          example: SUNRISE-PUBLIC
+        institutionType:
+          $ref: '#/components/schemas/InstitutionType'
+        status:
+          $ref: '#/components/schemas/InstitutionStatus'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ApiResponseInstitution:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+          properties:
+            data:
+              $ref: '#/components/schemas/Institution'
+
+    Pagination:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 0
+          example: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+          example: 20
+        totalElements:
+          type: integer
+          minimum: 0
+          example: 42
+        totalPages:
+          type: integer
+          minimum: 0
+          example: 3
+
+    ApiResponseInstitutionPage:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          required:
+            - data
+            - pagination
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/Institution'
+            pagination:
+              $ref: '#/components/schemas/Pagination'
+
+    SubmitRoleRequest:
+      type: object
+      required: [organizationId, role]
+      properties:
+        organizationId:
+          type: string
+          maxLength: 36
+        role:
+          type: string
+          enum: [ORGANIZATION_ADMIN, INSTITUTION_ADMIN, TEACHER, STUDENT, PARENT]
+        institutionId:
+          type: string
+          nullable: true
+        classId:
+          type: string
+          nullable: true
+        sectionId:
+          type: string
+          nullable: true
+        studentDateOfBirth:
+          type: string
+          format: date
+          nullable: true
+        studentGender:
+          type: string
+          maxLength: 30
+          nullable: true
+        guardianName:
+          type: string
+          maxLength: 150
+          nullable: true
+        guardianRelationship:
+          type: string
+          maxLength: 40
+          nullable: true
+        guardianPhone:
+          type: string
+          maxLength: 30
+          nullable: true
+        guardianEmail:
+          type: string
+          format: email
+          maxLength: 254
+          nullable: true
+        message:
+          type: string
+          maxLength: 2000
+          nullable: true
+
+    UpdateRoleRequest:
+      type: object
+      required: [organizationId, role, expectedVersion]
+      properties:
+        organizationId:
+          type: string
+          maxLength: 36
+        role:
+          type: string
+          enum: [ORGANIZATION_ADMIN, INSTITUTION_ADMIN, TEACHER, STUDENT, PARENT]
+        institutionId:
+          type: string
+          nullable: true
+        classId:
+          type: string
+          nullable: true
+        sectionId:
+          type: string
+          nullable: true
+        expectedVersion:
+          type: integer
+          format: int64
+        studentDateOfBirth:
+          type: string
+          format: date
+          nullable: true
+        studentGender:
+          type: string
+          maxLength: 30
+          nullable: true
+        guardianName:
+          type: string
+          maxLength: 150
+          nullable: true
+        guardianRelationship:
+          type: string
+          maxLength: 40
+          nullable: true
+        guardianPhone:
+          type: string
+          maxLength: 30
+          nullable: true
+        guardianEmail:
+          type: string
+          format: email
+          maxLength: 254
+          nullable: true
+
+    UpdateRoleAssignment:
+      type: object
+      required: [role, expectedVersion]
+      properties:
+        role:
+          type: string
+          enum: [ORGANIZATION_OWNER, ORGANIZATION_ADMIN, INSTITUTION_ADMIN, TEACHER, ACCOUNTANT, STUDENT, PARENT, MEMBER]
+        expectedVersion:
+          type: integer
+          format: int64
+
+    RoleAssignment:
+      type: object
+      required: [userId, username, displayName, userStatus, scopeType, scopeId, scopeName, role, status, canEdit, canRevoke, allowedRoles]
+      properties:
+        userId:
+          type: string
+        username:
+          type: string
+        displayName:
+          type: string
+        userStatus:
+          type: string
+        scopeType:
+          type: string
+          enum: [ORGANIZATION, INSTITUTION]
+        scopeId:
+          type: string
+        scopeName:
+          type: string
+        role:
+          type: string
+        status:
+          type: string
+        version:
+          type: integer
+          format: int64
+          nullable: true
+        canEdit:
+          type: boolean
+        canRevoke:
+          type: boolean
+        allowedRoles:
+          type: array
+          items:
+            type: string
+
+    ReviewRoleRequest:
+      type: object
+      required: [decision, message, expectedVersion]
+      properties:
+        decision:
+          type: string
+          enum: [APPROVE, DECLINE, REQUEST_INFORMATION]
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        expectedVersion:
+          type: integer
+          format: int64
+
+    RoleRequestMessage:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    RoleRequest:
+      type: object
+      properties:
+        id:
+          type: string
+        requesterUserId:
+          type: string
+        requesterUsername:
+          type: string
+        requesterName:
+          type: string
+        organizationId:
+          type: string
+        organizationName:
+          type: string
+        institutionId:
+          type: string
+          nullable: true
+        institutionName:
+          type: string
+          nullable: true
+        classId:
+          type: string
+          nullable: true
+        className:
+          type: string
+          nullable: true
+        sectionId:
+          type: string
+          nullable: true
+        sectionName:
+          type: string
+          nullable: true
+        studentDateOfBirth:
+          type: string
+          format: date
+          nullable: true
+        studentGender:
+          type: string
+          nullable: true
+        guardianName:
+          type: string
+          nullable: true
+        guardianRelationship:
+          type: string
+          nullable: true
+        guardianPhone:
+          type: string
+          nullable: true
+        guardianEmail:
+          type: string
+          format: email
+          nullable: true
+        requestedRole:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, NEEDS_INFORMATION, APPROVED, DECLINED]
+        version:
+          type: integer
+          format: int64
+        reviewRecipients:
+          type: array
+          items:
+            type: object
+            required: [username, role]
+            properties:
+              username:
+                type: string
+              role:
+                type: string
+        messages:
+          type: array
+          items:
+            type: object
+
+    ApiResponseRoleRequest:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/RoleRequest'
+
+    ApiResponseRoleRequestList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/RoleRequest'
+
+    ApiResponseRoleAssignment:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/RoleAssignment'
+
+    ApiResponseRoleAssignmentList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/RoleAssignment'
+
+    ApiResponseInstitutionSummaryList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  code:
+                    type: string
+
+    CreateSchoolClassRequest:
+      type: object
+      required: [name, code]
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        code:
+          type: string
+          maxLength: 50
+          pattern: '^[A-Za-z0-9][A-Za-z0-9 _-]*$'
+
+    CreateSchoolSectionRequest:
+      type: object
+      required: [name, code]
+      properties:
+        name:
+          type: string
+          maxLength: 80
+        code:
+          type: string
+          maxLength: 30
+          pattern: '^[A-Za-z0-9][A-Za-z0-9 _-]*$'
+
+    SchoolSection:
+      type: object
+      properties:
+        id:
+          type: string
+        classId:
+          type: string
+        name:
+          type: string
+        code:
+          type: string
+
+    UpdateStudentProfileRequest:
+      type: object
+      required: [expectedVersion, guardians, addresses]
+      properties:
+        expectedVersion:
+          type: integer
+          format: int64
+        generalRegisterNumber:
+          type: string
+          maxLength: 80
+          nullable: true
+        dateOfBirth:
+          type: string
+          format: date
+          nullable: true
+        gender:
+          type: string
+          maxLength: 30
+          nullable: true
+        casteCategory:
+          type: string
+          maxLength: 80
+          nullable: true
+        classId:
+          type: string
+          maxLength: 36
+          nullable: true
+        sectionId:
+          type: string
+          maxLength: 36
+          nullable: true
+        guardians:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentGuardianInput'
+        addresses:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentAddressInput'
+
+    StudentGuardianInput:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        relationship:
+          type: string
+          maxLength: 40
+        phone:
+          type: string
+          maxLength: 30
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        primaryContact:
+          type: boolean
+
+    StudentAddressInput:
+      type: object
+      properties:
+        type:
+          type: string
+          maxLength: 30
+        line1:
+          type: string
+          maxLength: 200
+        line2:
+          type: string
+          maxLength: 200
+        city:
+          type: string
+          maxLength: 100
+        stateOrProvince:
+          type: string
+          maxLength: 100
+        postalCode:
+          type: string
+          maxLength: 20
+        countryCode:
+          type: string
+          minLength: 2
+          maxLength: 2
+        primaryAddress:
+          type: boolean
+
+    StudentImportWorkbook:
+      type: object
+      required: [file]
+      properties:
+        file:
+          type: string
+          format: binary
+
+    StudentProfile:
+      type: object
+      additionalProperties: true
+      properties:
+        profileId:
+          type: string
+        userId:
+          type: string
+        username:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+          nullable: true
+        institutionId:
+          type: string
+        admissionNumber:
+          type: string
+        generalRegisterNumber:
+          type: string
+          nullable: true
+        dateOfBirth:
+          type: string
+          format: date
+          nullable: true
+        gender:
+          type: string
+          nullable: true
+        casteCategory:
+          type: string
+          nullable: true
+        version:
+          type: integer
+          format: int64
+        classPlacements:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentClassPlacement'
+        guardians:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentGuardianDetails'
+        addresses:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentAddressDetails'
+
+    StudentRosterEntry:
+      type: object
+      required: [studentId, name, classPlacements]
+      properties:
+        studentId:
+          type: string
+        profileId:
+          type: string
+          nullable: true
+        name:
+          type: string
+        admissionNumber:
+          type: string
+          nullable: true
+        generalRegisterNumber:
+          type: string
+          nullable: true
+        classPlacements:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentClassPlacement'
+
+    StudentClassPlacement:
+      type: object
+      properties:
+        classId:
+          type: string
+        className:
+          type: string
+        sectionId:
+          type: string
+          nullable: true
+        sectionName:
+          type: string
+          nullable: true
+
+    StudentGuardianDetails:
+      allOf:
+        - $ref: '#/components/schemas/StudentGuardianInput'
+        - type: object
+          properties:
+            id:
+              type: string
+
+    StudentAddressDetails:
+      allOf:
+        - $ref: '#/components/schemas/StudentAddressInput'
+        - type: object
+          properties:
+            id:
+              type: string
+
+    StudentImportResult:
+      type: object
+      properties:
+        institutionId:
+          type: string
+        importedCount:
+          type: integer
+        students:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportedStudent'
+
+    ImportedStudent:
+      type: object
+      properties:
+        rowNumber:
+          type: integer
+        name:
+          type: string
+        username:
+          type: string
+        temporaryPassword:
+          type: string
+          description: One-time credential; do not persist or log this value.
+        admissionNumber:
+          type: string
+        generalRegisterNumber:
+          type: string
+          nullable: true
+        className:
+          type: string
+        divisionName:
+          type: string
+
+    StudentImportPreview:
+      type: object
+      properties:
+        institutionId:
+          type: string
+        totalRows:
+          type: integer
+        validRows:
+          type: integer
+        invalidRows:
+          type: integer
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentImportPreviewRow'
+
+    StudentImportPreviewRow:
+      type: object
+      properties:
+        rowNumber:
+          type: integer
+        studentName:
+          type: string
+        classCode:
+          type: string
+        divisionCode:
+          type: string
+        valid:
+          type: boolean
+        errors:
+          type: array
+          items:
+            type: string
+
+    ApiResponseStudentImportResult:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/StudentImportResult'
+
+    ApiResponseStudentImportPreview:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/StudentImportPreview'
+
+    ApiResponseStudentProfile:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/StudentProfile'
+
+    ApiResponseStudentProfileList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/StudentProfile'
+
+    ApiResponseStudentRosterList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/StudentRosterEntry'
+
+    ApiResponseSchoolSection:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              $ref: '#/components/schemas/SchoolSection'
+
+    ApiResponseSchoolSectionList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: '#/components/schemas/SchoolSection'
+
+    AssignClassTeacherRequest:
+      type: object
+      required: [teacherUserId]
+      properties:
+        teacherUserId:
+          type: string
+          maxLength: 36
+        classTeacher:
+          type: boolean
+          default: false
+          description: >-
+            Designates this teacher as the class teacher for the selected division.
+            A teacher can have only one such designation per institution.
+        sectionId:
+          type: string
+          maxLength: 36
+          description: Required when classTeacher is true; must be an active division in this class.
+        teachingSubject:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Required when classTeacher is true.
+
+  responses:
+    UnauthorizedError:
+      description: Authentication is missing or invalid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseBase'
+
+    ForbiddenError:
+      description: Authenticated user does not have the required permission
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseBase'
+
+    NotFoundError:
+      description: Resource not found or not accessible
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseBase'
+
+    ConflictError:
+      description: Resource conflicts with an existing record
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseBase'
+
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseBase'
+
+    InternalServerError:
+      description: Unexpected server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponseBase'

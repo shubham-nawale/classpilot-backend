@@ -1,0 +1,4402 @@
+{
+  "info": {
+    "_postman_id": "d85c7312-89a8-4d6e-b12c-42d2f1663c21",
+    "name": "ClassPilot - API and End-to-End Flow",
+    "description": "Local full-stack API workflow for signup, authentication, tenant setup, role review, class and division provisioning, and student records. Set adminPassword before running the End-to-End Flow folder. Class setup creates Standards 5?10 with A/B/C divisions; the student import requests use the included postman/fixtures workbooks.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "adminUsername",
+      "value": "shubham"
+    },
+    {
+      "key": "adminPassword",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "organizationId",
+      "value": ""
+    },
+    {
+      "key": "orgCode",
+      "value": ""
+    },
+    {
+      "key": "negativeOrgCode",
+      "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": ""
+    },
+    {
+      "key": "userToken",
+      "value": ""
+    },
+    {
+      "key": "testUsername",
+      "value": ""
+    },
+    {
+      "key": "testEmail",
+      "value": ""
+    },
+    {
+      "key": "testPassword",
+      "value": "ClassPilot-Test-2026!"
+    },
+    {
+      "key": "organizationCode",
+      "value": ""
+    },
+    {
+      "key": "institutionId",
+      "value": ""
+    },
+    {
+      "key": "institutionCode",
+      "value": ""
+    },
+    {
+      "key": "classId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "classCode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "teacherUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "teacherUsername",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "teacherEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "teacherToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "teacherOrgToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentUsername",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentRequestId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "teacherRequestId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminRequestId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminOrgToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "roleRequestVersion",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "sectionId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade5ClassId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentUserId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade6ClassId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade7ClassId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade8ClassId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade9ClassId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade10ClassId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade5DivisionAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade5DivisionBId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade5DivisionCId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade6DivisionAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade6DivisionBId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade6DivisionCId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade7DivisionAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade7DivisionBId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade7DivisionCId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade8DivisionAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade8DivisionBId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade8DivisionCId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade9DivisionAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade9DivisionBId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade9DivisionCId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade10DivisionAId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade10DivisionBId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "grade10DivisionCId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentProfileId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "studentProfileVersion",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Login (prerequisite)",
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "description": "Obtains the configured in-memory administrator's bearer token and stores it in the collection variable."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login succeeds', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.success).to.eql(true);",
+              "  pm.expect(body.data.token).to.be.a('string').and.not.empty;",
+              "  pm.collectionVariables.set('token', body.data.token);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create organization (positive)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const code = 'ORG-' + Date.now() + '-' + Math.floor(Math.random() * 10000);",
+              "pm.collectionVariables.set('orgCode', code);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Organization is created', function () {",
+              "  pm.response.to.have.status(201);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.success).to.eql(true);",
+              "  pm.expect(body.data.id).to.be.a('string').and.not.empty;",
+              "  pm.expect(body.data.code).to.eql(pm.collectionVariables.get('orgCode'));",
+              "  pm.collectionVariables.set('organizationId', body.data.id);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Test Organization\",\n  \"code\": \"{{orgCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/organizations"
+      }
+    },
+    {
+      "name": "Get created organization (positive)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Organization is retrieved', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.success).to.eql(true);",
+              "  pm.expect(body.data.id).to.eql(pm.collectionVariables.get('organizationId'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/organizations/{{organizationId}}"
+      }
+    },
+    {
+      "name": "Update organization name (positive)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Organization name is updated', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.success).to.eql(true);",
+              "  pm.expect(body.data.name).to.eql('Postman Test Organization Updated');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Test Organization Updated\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/organizations/{{organizationId}}"
+      }
+    },
+    {
+      "name": "Create organization without name (negative - 400)",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('negativeOrgCode', 'ORG-MISSING-NAME-' + Date.now());"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Missing organization name is rejected', function () {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().success).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"code\": \"{{negativeOrgCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/organizations"
+      }
+    },
+    {
+      "name": "Create organization without code (negative - 400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Missing organization code is rejected', function () {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().success).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Missing Code Organization\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/organizations"
+      }
+    },
+    {
+      "name": "Create organization with invalid code (negative - 400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Invalid organization code is rejected', function () {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().success).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Postman Invalid Code Organization\",\n  \"code\": \"INVALID!CODE\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/organizations"
+      }
+    },
+    {
+      "name": "Create duplicate organization code (negative - 409)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Duplicate organization code conflicts', function () {",
+              "  pm.response.to.have.status(409);",
+              "  pm.expect(pm.response.json().success).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Duplicate Postman Test Organization\",\n  \"code\": \"{{orgCode}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/organizations"
+      }
+    },
+    {
+      "name": "Update organization with blank name (negative - 400)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Blank update name is rejected', function () {",
+              "  pm.response.to.have.status(400);",
+              "  pm.expect(pm.response.json().success).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"   \"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/organizations/{{organizationId}}"
+      }
+    },
+    {
+      "name": "Get nonexistent organization (negative - 404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unknown organization returns not found', function () {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().success).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/organizations/organization-does-not-exist"
+      }
+    },
+    {
+      "name": "Update nonexistent organization (negative - 404)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Updating unknown organization returns not found', function () {",
+              "  pm.response.to.have.status(404);",
+              "  pm.expect(pm.response.json().success).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Updated Missing Organization\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/organizations/organization-does-not-exist"
+      }
+    },
+    {
+      "name": "Create organization without authentication (negative - 401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unauthenticated create is denied', function () {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "auth": {
+          "type": "noauth"
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Unauthenticated Organization\",\n  \"code\": \"NOAUTH-ORG\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/organizations"
+      }
+    },
+    {
+      "name": "Get organization without authentication (negative - 401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Unauthenticated read is denied', function () {",
+              "  pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "auth": {
+          "type": "noauth"
+        },
+        "url": "{{baseUrl}}/api/v1/organizations/{{organizationId}}"
+      }
+    },
+    {
+      "name": "End-to-End Flow",
+      "item": [
+        {
+          "name": "01 - User signup and login",
+          "item": [
+            {
+              "name": "Register a new user",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const suffix = Date.now() + Math.floor(Math.random() * 10000);",
+                      "pm.collectionVariables.set('testUsername', 'e2e-' + suffix);",
+                      "pm.collectionVariables.set('testEmail', 'e2e-' + suffix + '@example.test');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Registration returns a safe active user', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.username).to.eql(pm.collectionVariables.get('testUsername'));",
+                      "  pm.expect(body.data.email).to.eql(pm.collectionVariables.get('testEmail'));",
+                      "  pm.expect(body.data.status).to.eql('ACTIVE');",
+                      "  pm.expect(body.data).not.to.have.property('password');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{testUsername}}\",\n  \"email\": \"{{testEmail}}\",\n  \"displayName\": \"ClassPilot E2E User\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/register"
+              }
+            },
+            {
+              "name": "Reject duplicate registration",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Duplicate username/email is rejected', function () {",
+                      "  pm.response.to.have.status(409);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{testUsername}}\",\n  \"email\": \"{{testEmail}}\",\n  \"displayName\": \"Duplicate E2E User\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/register"
+              }
+            },
+            {
+              "name": "Login as registered user",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Registered user receives bearer token', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.token).to.be.a('string').and.not.empty;",
+                      "  pm.collectionVariables.set('userToken', body.data.token);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{testUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/login"
+              }
+            },
+            {
+              "name": "Resolve current user",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Current-user endpoint returns the signed-in user', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.username).to.eql(pm.collectionVariables.get('testUsername'));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": "{{baseUrl}}/api/v1/system/me"
+              }
+            },
+            {
+              "name": "Reject organization creation for standard user",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('organizationCode', 'E2E-' + Date.now());"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard user cannot create organizations', function () {",
+                      "  pm.response.to.have.status(403);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Should Not Be Created\",\n  \"code\": \"{{organizationCode}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/organizations"
+              }
+            },
+            {
+              "name": "Reject login with incorrect password",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Invalid credentials are rejected without token', function () {",
+                      "  pm.response.to.have.status(401);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(false);",
+                      "  pm.expect(body.data).to.be.null;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{testUsername}}\",\n  \"password\": \"definitely-wrong-password\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/login"
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Super Admin organization setup",
+          "item": [
+            {
+              "name": "Login as configured Super Admin",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Configured admin receives bearer token', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.token).to.be.a('string').and.not.empty;",
+                      "  pm.collectionVariables.set('adminToken', body.data.token);",
+                      "  pm.collectionVariables.set('token', body.data.token);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{adminUsername}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/login",
+                "description": "Set adminPassword at collection level to the local CLASSPILOT_ADMIN_PASSWORD value."
+              }
+            },
+            {
+              "name": "Create organization",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const suffix = Date.now() + Math.floor(Math.random() * 10000);",
+                      "pm.collectionVariables.set('organizationCode', 'E2E-' + suffix);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Organization is created with generated identifier', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.id).to.be.a('string').and.not.empty;",
+                      "  pm.expect(body.data.code).to.eql(pm.collectionVariables.get('organizationCode'));",
+                      "  pm.collectionVariables.set('organizationId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"ClassPilot E2E Organization\",\n  \"code\": \"{{organizationCode}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/organizations"
+              }
+            },
+            {
+              "name": "Reject duplicate organization code",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Duplicate organization code returns conflict', function () {",
+                      "  pm.response.to.have.status(409);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Duplicate E2E Organization\",\n  \"code\": \"{{organizationCode}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/organizations"
+              }
+            },
+            {
+              "name": "Get created organization",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Created organization can be retrieved', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.id).to.eql(pm.collectionVariables.get('organizationId'));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/organizations/{{organizationId}}"
+              }
+            },
+            {
+              "name": "Update organization",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Organization update is persisted', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.name).to.eql('ClassPilot E2E Organization Updated');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"ClassPilot E2E Organization Updated\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/organizations/{{organizationId}}"
+              }
+            },
+            {
+              "name": "Reject organization creation without bearer token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Unauthenticated organization creation is rejected', function () {",
+                      "  pm.response.to.have.status(401);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Unauthenticated Organization\",\n  \"code\": \"E2E-UNAUTHENTICATED\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/organizations"
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - Organization context and institution",
+          "item": [
+            {
+              "name": "Select newly created organization context",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Super Admin can select the active organization context', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.organizationId).to.eql(pm.collectionVariables.get('organizationId'));",
+                      "  pm.expect(body.data.token).to.be.a('string').and.not.empty;",
+                      "  pm.collectionVariables.set('adminToken', body.data.token);",
+                      "  pm.collectionVariables.set('token', body.data.token);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/organization-context"
+              }
+            },
+            {
+              "name": "Reject organization selection outside user memberships",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('User cannot switch into an organization without membership', function () {",
+                      "  pm.response.to.have.status(403);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/organization-context"
+              }
+            },
+            {
+              "name": "Create school institution",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('institutionCode', 'SCH-' + Date.now());"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Institution is created under selected organization', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.id).to.be.a('string').and.not.empty;",
+                      "  pm.expect(body.data.organizationId).to.eql(pm.collectionVariables.get('organizationId'));",
+                      "  pm.expect(body.data.institutionType).to.eql('SCHOOL');",
+                      "  pm.collectionVariables.set('institutionId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"ClassPilot E2E School\",\n  \"code\": \"{{institutionCode}}\",\n  \"institutionType\": \"SCHOOL\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/organizations/{{organizationId}}/institutions"
+              }
+            },
+            {
+              "name": "Reject duplicate institution code",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Duplicate institution code returns conflict', function () {",
+                      "  pm.response.to.have.status(409);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Duplicate E2E School\",\n  \"code\": \"{{institutionCode}}\",\n  \"institutionType\": \"SCHOOL\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/organizations/{{organizationId}}/institutions"
+              }
+            },
+            {
+              "name": "List institutions in organization",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Institution list contains the created school', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.data).to.be.an('array');",
+                      "  pm.expect(body.data.data.some(function (item) { return item.id === pm.collectionVariables.get('institutionId'); })).to.eql(true);",
+                      "  pm.expect(body.data.pagination.totalElements).to.be.at.least(1);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/organizations/{{organizationId}}/institutions?page=0&size=20&sortBy=name&direction=ASC"
+              }
+            },
+            {
+              "name": "Get created institution",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Institution details are retrieved', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.id).to.eql(pm.collectionVariables.get('institutionId'));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}"
+              }
+            },
+            {
+              "name": "Update institution",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Institution update is persisted', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.name).to.eql('ClassPilot E2E School Updated');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"ClassPilot E2E School Updated\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}"
+              }
+            },
+            {
+              "name": "Reject unsupported institution list sort field",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Unsupported institution sort field returns bad request', function () {",
+                      "  pm.response.to.have.status(400);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "url": "{{baseUrl}}/api/v1/organizations/{{organizationId}}/institutions?page=0&size=20&sortBy=unknown"
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - Role request workflow",
+          "description": "Requires the preceding E2E folders. Exercises organization-admin approval by Super Admin, Institution Admin approval by Organization Admin, institution-scoped student review, and privilege boundaries. Run in order against a disposable test database.",
+          "item": [
+            {
+              "name": "Request organization administrator role",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Organization admin request is submitted', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const data = pm.response.json().data;",
+                      "  pm.expect(data.requestedRole).to.eql('ORGANIZATION_ADMIN');",
+                      "  pm.expect(data.status).to.eql('PENDING');",
+                      "  pm.collectionVariables.set('adminRequestId', data.id);",
+                      "  pm.collectionVariables.set('roleRequestVersion', data.version);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"role\": \"ORGANIZATION_ADMIN\",\n  \"message\": \"Please grant me administrator access to this organization.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/role-requests"
+              }
+            },
+            {
+              "name": "Verify organization admin request is in Super Admin inbox",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Organization admin request is routed to Super Admin', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.expect(pm.response.json().data.some(function (item) { return item.id === pm.collectionVariables.get('adminRequestId'); })).to.eql(true);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/role-requests/inbox"
+              }
+            },
+            {
+              "name": "Super Admin reviews organization admin request",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Super Admin approves the request', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.expect(pm.response.json().data.status).to.eql('APPROVED');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"APPROVE\",\n  \"message\": \"Organization administrator access approved.\",\n  \"expectedVersion\": {{roleRequestVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/role-requests/{{adminRequestId}}/review"
+              }
+            },
+            {
+              "name": "Login as approved organization administrator",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Approved user can log in', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.collectionVariables.set('userToken', pm.response.json().data.token);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{testUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/login"
+              }
+            },
+            {
+              "name": "Select organization context as administrator",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Administrator can select organization context', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.collectionVariables.set('adminOrgToken', pm.response.json().data.token);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/organization-context"
+              }
+            },
+            {
+              "name": "Create Standard 5 for the enrollment workflow",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set('classCode', 'STD-5');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 5 is created for the enrollment workflow', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('STD-5');",
+                      "  pm.collectionVariables.set('classId', body.data.id);",
+                      "  pm.collectionVariables.set('grade5ClassId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Standard 5\",\n  \"code\": \"STD-5\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes"
+              }
+            },
+            {
+              "name": "Create Standard 5 Division A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 5 Division A is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('A');",
+                      "  pm.collectionVariables.set('grade5DivisionAId', body.data.id);",
+                      "  pm.collectionVariables.set('sectionId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade5ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 5 Division B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 5 Division B is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('B');",
+                      "  pm.collectionVariables.set('grade5DivisionBId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade5ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division B\",\n  \"code\": \"B\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 5 Division C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 5 Division C is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('C');",
+                      "  pm.collectionVariables.set('grade5DivisionCId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade5ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division C\",\n  \"code\": \"C\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 6",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 6 is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('STD-6');",
+                      "  pm.collectionVariables.set('grade6ClassId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Standard 6\",\n  \"code\": \"STD-6\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 6 Division A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 6 Division A is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('A');",
+                      "  pm.collectionVariables.set('grade6DivisionAId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade6ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 6 Division B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 6 Division B is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('B');",
+                      "  pm.collectionVariables.set('grade6DivisionBId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade6ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division B\",\n  \"code\": \"B\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 6 Division C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 6 Division C is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('C');",
+                      "  pm.collectionVariables.set('grade6DivisionCId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade6ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division C\",\n  \"code\": \"C\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 7",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 7 is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('STD-7');",
+                      "  pm.collectionVariables.set('grade7ClassId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Standard 7\",\n  \"code\": \"STD-7\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 7 Division A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 7 Division A is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('A');",
+                      "  pm.collectionVariables.set('grade7DivisionAId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade7ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 7 Division B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 7 Division B is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('B');",
+                      "  pm.collectionVariables.set('grade7DivisionBId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade7ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division B\",\n  \"code\": \"B\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 7 Division C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 7 Division C is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('C');",
+                      "  pm.collectionVariables.set('grade7DivisionCId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade7ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division C\",\n  \"code\": \"C\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 8",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 8 is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('STD-8');",
+                      "  pm.collectionVariables.set('grade8ClassId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Standard 8\",\n  \"code\": \"STD-8\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 8 Division A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 8 Division A is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('A');",
+                      "  pm.collectionVariables.set('grade8DivisionAId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade8ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 8 Division B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 8 Division B is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('B');",
+                      "  pm.collectionVariables.set('grade8DivisionBId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade8ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division B\",\n  \"code\": \"B\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 8 Division C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 8 Division C is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('C');",
+                      "  pm.collectionVariables.set('grade8DivisionCId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade8ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division C\",\n  \"code\": \"C\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 9",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 9 is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('STD-9');",
+                      "  pm.collectionVariables.set('grade9ClassId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Standard 9\",\n  \"code\": \"STD-9\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 9 Division A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 9 Division A is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('A');",
+                      "  pm.collectionVariables.set('grade9DivisionAId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade9ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 9 Division B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 9 Division B is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('B');",
+                      "  pm.collectionVariables.set('grade9DivisionBId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade9ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division B\",\n  \"code\": \"B\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 9 Division C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 9 Division C is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('C');",
+                      "  pm.collectionVariables.set('grade9DivisionCId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade9ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division C\",\n  \"code\": \"C\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 10",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 10 is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('STD-10');",
+                      "  pm.collectionVariables.set('grade10ClassId', body.data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Standard 10\",\n  \"code\": \"STD-10\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 10 Division A",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 10 Division A is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('A');",
+                      "  pm.collectionVariables.set('grade10DivisionAId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade10ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 10 Division B",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 10 Division B is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('B');",
+                      "  pm.collectionVariables.set('grade10DivisionBId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade10ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division B\",\n  \"code\": \"B\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Create Standard 10 Division C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 10 Division C is created', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const body = pm.response.json();",
+                      "  pm.expect(body.success).to.eql(true);",
+                      "  pm.expect(body.data.code).to.eql('C');",
+                      "  pm.collectionVariables.set('grade10DivisionCId', body.data.id);",
+                      "  ",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade10ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Division C\",\n  \"code\": \"C\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List classes and verify Standards 5 to 10",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('All six standard classes are available', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const classes = pm.response.json().data;",
+                      "  pm.expect(classes).to.be.an('array');",
+                      "  for (let grade = 5; grade <= 10; grade++) {",
+                      "    pm.expect(classes.some(function (item) { return item.code === 'STD-' + grade; })).to.eql(true);",
+                      "  }",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/role-requests/institutions/{{institutionId}}/classes"
+              }
+            },
+            {
+              "name": "List Standard 5 divisions and verify A, B, C",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Standard 5 has divisions A, B, and C', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const sections = pm.response.json().data;",
+                      "  for (const code of ['A', 'B', 'C']) {",
+                      "    pm.expect(sections.some(function (item) { return item.code === code; })).to.eql(true);",
+                      "  }",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/role-requests/classes/{{grade5ClassId}}/sections"
+              }
+            },
+            {
+              "name": "Reject duplicate Standard 5 class code",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Duplicate class code is rejected', function () {",
+                      "  pm.response.to.have.status(409);",
+                      "  pm.expect(pm.response.json().success).to.eql(false);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Duplicate Standard 5\",\n  \"code\": \"STD-5\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Reject duplicate Standard 5 Division A code",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Duplicate division code is rejected', function () {",
+                      "  pm.response.to.have.status(409);",
+                      "  pm.expect(pm.response.json().success).to.eql(false);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade5ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Duplicate Division A\",\n  \"code\": \"A\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Reject invalid class code",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Invalid class code is rejected', function () {",
+                      "  pm.response.to.have.status(400);",
+                      "  pm.expect(pm.response.json().success).to.eql(false);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/classes",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Invalid Class\",\n  \"code\": \"BAD/5\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Reject invalid division code",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Invalid division code is rejected', function () {",
+                      "  pm.response.to.have.status(400);",
+                      "  pm.expect(pm.response.json().success).to.eql(false);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/classes/{{grade5ClassId}}/sections",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Invalid Division\",\n  \"code\": \"A?\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "Register Institution Admin account",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const suffix = Date.now() + Math.floor(Math.random() * 10000);",
+                      "pm.collectionVariables.set('teacherUsername', 'e2e-teacher-' + suffix);",
+                      "pm.collectionVariables.set('teacherEmail', 'e2e-teacher-' + suffix + '@example.test');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Institution Admin account is registered', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  pm.collectionVariables.set('teacherUserId', pm.response.json().data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{teacherUsername}}\",\n  \"email\": \"{{teacherEmail}}\",\n  \"displayName\": \"ClassPilot E2E Institution Admin\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/register"
+              }
+            },
+            {
+              "name": "Login as Institution Admin applicant",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Institution Admin applicant can log in', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.collectionVariables.set('teacherToken', pm.response.json().data.token);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{teacherUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/login"
+              }
+            },
+            {
+              "name": "Submit Institution Admin role request",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Institution Admin request is submitted', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const data = pm.response.json().data;",
+                      "  pm.expect(data.requestedRole).to.eql('INSTITUTION_ADMIN');",
+                      "  pm.expect(data.status).to.eql('PENDING');",
+                      "  pm.collectionVariables.set('teacherRequestId', data.id);",
+                      "  pm.collectionVariables.set('roleRequestVersion', data.version);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"role\": \"INSTITUTION_ADMIN\",\n  \"institutionId\": \"{{institutionId}}\",\n  \"message\": \"Please approve my Institution Admin role.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/role-requests"
+              }
+            },
+            {
+              "name": "Verify Institution Admin request is in Organization Admin inbox",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Institution Admin request is routed to Organization Admin', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.expect(pm.response.json().data.some(function (item) { return item.id === pm.collectionVariables.get('teacherRequestId'); })).to.eql(true);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/role-requests/inbox"
+              }
+            },
+            {
+              "name": "Request more information about Institution Admin request",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Organization Admin can request more information', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const data = pm.response.json().data;",
+                      "  pm.expect(data.status).to.eql('NEEDS_INFORMATION');",
+                      "  pm.collectionVariables.set('roleRequestVersion', data.version);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"REQUEST_INFORMATION\",\n  \"message\": \"Please provide additional details.\",\n  \"expectedVersion\": {{roleRequestVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/role-requests/{{teacherRequestId}}/review"
+              }
+            },
+            {
+              "name": "Institution Admin applicant replies to information request",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Applicant reply returns the request to pending review', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const data = pm.response.json().data;",
+                      "  pm.expect(data.status).to.eql('PENDING');",
+                      "  pm.collectionVariables.set('roleRequestVersion', data.version);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Here are the requested institution administrator credentials.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/role-requests/{{teacherRequestId}}/messages"
+              }
+            },
+            {
+              "name": "Organization Admin approves Institution Admin",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Organization Admin approves Institution Admin', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.expect(pm.response.json().data.status).to.eql('APPROVED');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"APPROVE\",\n  \"message\": \"Institution Admin role approved.\",\n  \"expectedVersion\": {{roleRequestVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/role-requests/{{teacherRequestId}}/review"
+              }
+            },
+            {
+              "name": "Institution Admin cannot be assigned as a teacher",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Institution Admin cannot be assigned as a teacher', function () {",
+                      "  pm.response.to.have.status(400);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"teacherUserId\": \"{{teacherUserId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/classes/{{classId}}/teachers"
+              }
+            },
+            {
+              "name": "Login as approved Institution Admin",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Approved Institution Admin can log in', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.collectionVariables.set('teacherToken', pm.response.json().data.token);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{teacherUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/login"
+              }
+            },
+            {
+              "name": "Select organization context as Institution Admin",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Institution Admin can select the organization context', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.collectionVariables.set('teacherOrgToken', pm.response.json().data.token);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/organization-context"
+              }
+            },
+            {
+              "name": "Register student account",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const suffix = Date.now() + Math.floor(Math.random() * 10000);",
+                      "pm.collectionVariables.set('studentUsername', 'e2e-student-' + suffix);",
+                      "pm.collectionVariables.set('studentEmail', 'e2e-student-' + suffix + '@example.test');"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Student account is registered', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  pm.collectionVariables.set('studentUserId', pm.response.json().data.id);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{studentUsername}}\",\n  \"email\": \"{{studentEmail}}\",\n  \"displayName\": \"ClassPilot E2E Student\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/register"
+              }
+            },
+            {
+              "name": "Login as student applicant",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Student applicant can log in', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.collectionVariables.set('studentToken', pm.response.json().data.token);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{studentUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/login"
+              }
+            },
+            {
+              "name": "Reject student request without a class",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Student request requires a class', function () {",
+                      "  pm.response.to.have.status(400);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"role\": \"STUDENT\",\n  \"institutionId\": \"{{institutionId}}\",\n  \"message\": \"Missing class negative case.\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/role-requests"
+              }
+            },
+            {
+              "name": "Submit student role request",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Student request is routed for review', function () {",
+                      "  pm.response.to.have.status(201);",
+                      "  const data = pm.response.json().data;",
+                      "  pm.expect(data.requestedRole).to.eql('STUDENT');",
+                      "  pm.expect(data.status).to.eql('PENDING');",
+                      "  pm.collectionVariables.set('studentRequestId', data.id);",
+                      "  pm.collectionVariables.set('roleRequestVersion', data.version);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"role\": \"STUDENT\",\n  \"institutionId\": \"{{institutionId}}\",\n  \"classId\": \"{{classId}}\",\n  \"message\": \"Please add me to this class.\",\n  \"sectionId\": \"{{sectionId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/role-requests"
+              }
+            },
+            {
+              "name": "Reject duplicate open student request",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Duplicate open student request is rejected', function () {",
+                      "  pm.response.to.have.status(409);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"organizationId\": \"{{organizationId}}\",\n  \"role\": \"STUDENT\",\n  \"institutionId\": \"{{institutionId}}\",\n  \"classId\": \"{{classId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/role-requests"
+              }
+            },
+            {
+              "name": "Verify student request is in Institution Admin inbox",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Student request is routed to the Institution Admin', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.expect(pm.response.json().data.some(function (item) { return item.id === pm.collectionVariables.get('studentRequestId'); })).to.eql(true);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/role-requests/inbox"
+              }
+            },
+            {
+              "name": "Institution Admin approves student",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Institution Admin approves student', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.expect(pm.response.json().data.status).to.eql('APPROVED');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"decision\": \"APPROVE\",\n  \"message\": \"Student approved for this class.\",\n  \"expectedVersion\": {{roleRequestVersion}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/role-requests/{{studentRequestId}}/review"
+              }
+            },
+            {
+              "name": "Login as approved student",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Approved student can log in', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.collectionVariables.set('studentToken', pm.response.json().data.token);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "noauth"
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"username\": \"{{studentUsername}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": "{{baseUrl}}/api/v1/auth/login"
+              }
+            },
+            {
+              "name": "Verify student request history",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Student sees the approved role request', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const requests = pm.response.json().data;",
+                      "  pm.expect(requests.some(function (item) { return item.id === pm.collectionVariables.get('studentRequestId') && item.status === 'APPROVED'; })).to.eql(true);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/role-requests/mine"
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - Student profile and import verification",
+          "item": [
+            {
+              "name": "List student profiles as Institution Admin",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Approved student has a complete institution profile', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const profiles = pm.response.json().data;",
+                      "  const profile = profiles.find(function (item) { return item.userId === pm.collectionVariables.get('studentUserId'); });",
+                      "  pm.expect(profile).to.be.an('object');",
+                      "  pm.expect(profile.admissionNumber).to.be.a('string').and.not.empty;",
+                      "  pm.collectionVariables.set('studentProfileId', profile.profileId);",
+                      "  pm.collectionVariables.set('studentProfileVersion', profile.version);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students"
+              }
+            },
+            {
+              "name": "Update approved student profile and class placement",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Institution Admin can update the student profile', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const profile = pm.response.json().data;",
+                      "  pm.expect(profile.generalRegisterNumber).to.eql('PM-E2E-GRN-01');",
+                      "  pm.expect(profile.classPlacements[0].sectionName).to.eql('Division A');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/{{studentProfileId}}",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"expectedVersion\": {{studentProfileVersion}},\n  \"generalRegisterNumber\": \"PM-E2E-GRN-01\",\n  \"dateOfBirth\": null,\n  \"gender\": null,\n  \"casteCategory\": null,\n  \"classId\": \"{{grade5ClassId}}\",\n  \"sectionId\": \"{{sectionId}}\",\n  \"guardians\": [],\n  \"addresses\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "name": "List student roster",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Roster includes approved students and their placement', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const roster = pm.response.json().data;",
+                      "  pm.expect(roster.some(function (item) { return item.studentId === pm.collectionVariables.get('studentUserId'); })).to.eql(true);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/roster"
+              }
+            },
+            {
+              "name": "Reject student profile list for student account",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Student cannot read the institution profile list', function () {",
+                      "  pm.response.to.have.status(403);",
+                      "  pm.expect(pm.response.json().success).to.eql(false);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students"
+              }
+            },
+            {
+              "name": "Get student import workbook template",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Student import template is an XLSX download', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/import/template"
+              }
+            },
+            {
+              "name": "Preview valid student import workbook",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Valid workbook preview is accepted without errors', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const preview = pm.response.json().data;",
+                      "  pm.expect(preview.validRows).to.eql(1);",
+                      "  pm.expect(preview.invalidRows).to.eql(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/import/preview",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "postman/fixtures/students-valid.xlsx"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Import valid student workbook",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Valid student workbook creates an account', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const result = pm.response.json().data;",
+                      "  pm.expect(result.importedCount).to.eql(1);",
+                      "  pm.expect(result.students[0].temporaryPassword).to.be.a('string').and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/import",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "postman/fixtures/students-valid.xlsx"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "Verify imported student appears in roster",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Imported student appears in the institution roster', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const roster = pm.response.json().data;",
+                      "  pm.expect(roster.some(function (item) { return item.name === 'Postman Import Student'; })).to.eql(true);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/roster"
+              }
+            },
+            {
+              "name": "Preview duplicate student rows",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Workbook duplicate is flagged before commit', function () {",
+                      "  pm.response.to.have.status(200);",
+                      "  const preview = pm.response.json().data;",
+                      "  pm.expect(preview.invalidRows).to.be.greaterThan(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{teacherOrgToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [],
+                "url": "{{baseUrl}}/api/v1/institutions/{{institutionId}}/students/import/preview",
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "postman/fixtures/students-duplicate.xlsx"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

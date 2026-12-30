@@ -1,0 +1,174 @@
+@startuml
+title ClassPilot - Organization Management and Institution Onboarding
+autonumber
+hide footbox
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+skinparam ParticipantPadding 20
+
+actor "Admin / authenticated user" as client
+participant "Spring Security\nJWT authentication" as security
+participant "OrganizationController" as orgController
+participant "OrganizationService" as orgService
+participant "OrganizationRepository" as orgRepository
+participant "InstitutionController" as institutionController
+participant "InstitutionService" as institutionService
+participant "InstitutionRepository" as institutionRepository
+database "MySQL\norganizations / institutions" as db
+
+note over client, security
+  All organization and institution endpoints require authentication.
+  Writes require ADMIN; reads require an authenticated principal.
+  Authentication and authorization failures stop at this layer (401 / 403).
+  Controllers propagate the optional X-Correlation-Id in API responses.
+end note
+
+== Create organization ==
+
+client -> security: POST /api/v1/organizations\nBearer token + { name, code }
+security -> security: Authenticate request
+security -> orgController: Continue if authenticated
+orgController -> security: Check hasRole('ADMIN')
+security --> orgController: ADMIN allowed
+orgController -> orgService: createOrganization(request)
+activate orgService
+orgService -> orgService: Validate and trim name
+orgService -> orgService: Trim code, replace spaces with '-', uppercase
+
+alt Name or code is missing / invalid
+  orgService --> orgController: ResponseStatusException (400)
+  orgController --> client: 400 Bad Request\nvia API error handling
+else Normalized input is valid
+  orgService -> orgRepository: existsByCodeIgnoreCase(normalizedCode)
+  orgRepository -> db: Check unique organization code
+  db --> orgRepository: Exists / does not exist
+  orgRepository --> orgService: Duplicate check result
+
+  alt Code already exists
+    orgService --> orgController: ResponseStatusException (409)
+    orgController --> client: 409 Conflict
+  else Code is available
+    orgService -> orgService: Create Organization\nUUID id; status = ACTIVE
+    orgService -> orgRepository: save(organization)
+    orgRepository -> db: INSERT organizations
+    note right of db
+      @PrePersist sets createdAt and updatedAt.
+      Database also enforces uk_organizations_code.
+    end note
+    db --> orgRepository: Persisted organization
+    orgRepository --> orgService: Saved organization
+    orgService --> orgController: Organization
+    deactivate orgService
+    orgController -> orgController: Map entity to OrganizationResponse
+    orgController --> client: 201 Created\nApiResponse + correlationId
+  end
+end
+
+== Read organization ==
+
+client -> security: GET /api/v1/organizations/{organizationId}\nBearer token
+security -> security: Authenticate request
+security -> orgController: Continue if authenticated
+orgController -> security: Check isAuthenticated()
+security --> orgController: Authenticated
+orgController -> orgService: getOrganization(organizationId)
+activate orgService
+orgService -> orgRepository: findById(organizationId)
+orgRepository -> db: SELECT organization by id
+db --> orgRepository: Row / no row
+orgRepository --> orgService: Optional<Organization>
+
+alt Organization not found
+  orgService --> orgController: ResponseStatusException (404)
+  orgController --> client: 404 Not Found
+else Organization found
+  orgService --> orgController: Organization
+  deactivate orgService
+  orgController -> orgController: Map entity to OrganizationResponse
+  orgController --> client: 200 OK\nApiResponse + correlationId
+end
+
+== Update organization name ==
+
+client -> security: PATCH /api/v1/organizations/{organizationId}\nBearer token + { name }
+security -> security: Authenticate request
+security -> orgController: Continue if authenticated
+orgController -> security: Check hasRole('ADMIN')
+security --> orgController: ADMIN allowed
+orgController -> orgService: updateOrganization(organizationId, request)
+activate orgService
+orgService -> orgRepository: findById(organizationId)
+orgRepository -> db: SELECT organization by id
+db --> orgRepository: Row / no row
+orgRepository --> orgService: Optional<Organization>
+
+alt Organization not found
+  orgService --> orgController: ResponseStatusException (404)
+  orgController --> client: 404 Not Found
+else Organization found
+  orgService -> orgService: Require non-blank name
+  alt Name is missing or blank
+    orgService --> orgController: ResponseStatusException (400)
+    orgController --> client: 400 Bad Request
+  else Name is valid
+    orgService -> orgService: Trim and set organization name
+    orgService -> orgRepository: save(organization)
+    orgRepository -> db: UPDATE organizations
+    note right of db
+      @PreUpdate refreshes updatedAt.
+      JPA @Version supports optimistic locking.
+    end note
+    db --> orgRepository: Updated organization
+    orgRepository --> orgService: Saved organization
+    orgService --> orgController: Organization
+    deactivate orgService
+    orgController -> orgController: Map entity to OrganizationResponse
+    orgController --> client: 200 OK\nApiResponse + correlationId
+  end
+end
+
+== Onboard an institution under an organization ==
+
+client -> security: POST /api/v1/organizations/{organizationId}/institutions\nBearer token + institution payload
+security -> security: Authenticate request
+security -> institutionController: Continue if authenticated
+institutionController -> security: Check hasRole('ADMIN')
+security --> institutionController: ADMIN allowed
+institutionController -> institutionService: createInstitution(organizationId, request)
+activate institutionService
+institutionService -> orgRepository: findById(organizationId)
+orgRepository -> db: SELECT parent organization
+db --> orgRepository: Row / no row
+orgRepository --> institutionService: Organization result
+
+alt Parent organization not found
+  institutionService --> institutionController: ResponseStatusException (404)
+  institutionController --> client: 404 Not Found
+else Parent organization found
+  institutionService -> institutionService: Validate required institution fields
+  institutionService -> institutionService: Normalize name and code
+  institutionService -> institutionRepository: existsByOrganizationIdAndCodeIgnoreCase(id, code)
+  institutionRepository -> db: Check code within organization
+  db --> institutionRepository: Exists / does not exist
+  institutionRepository --> institutionService: Duplicate check result
+
+  alt Payload invalid or code already used in this organization
+    institutionService --> institutionController: ResponseStatusException\n(400 invalid / 409 duplicate)
+    institutionController --> client: Error response
+  else Payload valid and code available
+    institutionService -> institutionRepository: save(new Institution(parent, ...))
+    institutionRepository -> db: INSERT institutions\nwith organization_id
+    db --> institutionRepository: Persisted institution
+    institutionRepository --> institutionService: Saved institution
+    institutionService --> institutionController: Institution
+    deactivate institutionService
+    institutionController -> institutionController: Map entity to InstitutionResponse
+    institutionController --> client: 201 Created\nincludes organizationId + correlationId
+  end
+end
+
+note over orgController, institutionRepository
+  Service operations are transactional. API exceptions are converted
+  to the shared error response by the application's API exception handling.
+end note
+@enduml
