@@ -14,6 +14,9 @@ public interface InstitutionMembershipRepository extends JpaRepository<Instituti
 
     List<InstitutionMembership> findByInstitutionIdAndStatus(String institutionId, String status);
 
+    List<InstitutionMembership> findByUser_IdAndStatusAndRoleOrderByInstitution_Name(
+            String userId, String status, String role);
+
     List<InstitutionMembership> findByInstitutionIdAndStatusAndRoleOrderByUser_DisplayName(
             String institutionId, String status, String role);
 

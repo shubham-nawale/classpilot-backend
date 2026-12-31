@@ -556,7 +556,9 @@ paths:
         Organization Admin receives Institution Admin requests within their
         active organization. Institution Admins receive teacher, student, and
         parent requests only for institutions where they have an active
-        membership.
+        membership. Student requests for a class division are visible to the
+        class teacher assigned to that exact division and to Institution Admins
+        for the selected institution.
       operationId: listRoleRequestInbox
       responses:
         '200':
@@ -658,6 +660,22 @@ paths:
           $ref: '#/components/responses/NotFoundError'
         '409':
           $ref: '#/components/responses/ConflictError'
+
+  /api/v1/role-requests/organizations:
+    get:
+      tags:
+        - Role requests
+      summary: List active organizations available for a role request
+      operationId: listRoleRequestOrganizations
+      responses:
+        '200':
+          description: Active organization identifiers, names, and codes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseOrganizationSummaryList'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
 
   /api/v1/role-requests/organizations/{organizationId}/institutions:
     get:
@@ -1076,11 +1094,18 @@ paths:
       tags:
         - Learning
       summary: Get the signed-in student's learning records
-      description: Returns only records belonging to the authenticated student; no student identifier is accepted.
+      description: >-
+        Returns active student affiliations and learning records only for
+        institutions where the authenticated student has an active membership.
+        No student identifier is accepted.
       operationId: getMyLearningRecords
       responses:
         '200':
           description: The student's own attendance, assessment results, and achievements
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponseMyLearningData'
         '401':
           $ref: '#/components/responses/UnauthorizedError'
         '403':
@@ -2512,6 +2537,120 @@ components:
                     type: string
                   code:
                     type: string
+
+    ApiResponseOrganizationSummaryList:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                type: object
+                required: [id, name, code]
+                properties:
+                  id:
+                    type: string
+                  name:
+                    type: string
+                  code:
+                    type: string
+
+    ApiResponseMyLearningData:
+      allOf:
+        - $ref: '#/components/schemas/ApiResponseBase'
+        - type: object
+          properties:
+            data:
+              type: object
+              properties:
+                institutions:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      institutionId:
+                        type: string
+                      institutionName:
+                        type: string
+                      institutionType:
+                        $ref: '#/components/schemas/InstitutionType'
+                      organizationId:
+                        type: string
+                      organizationName:
+                        type: string
+                attendance:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      classId:
+                        type: string
+                      className:
+                        type: string
+                      date:
+                        type: string
+                        format: date
+                      status:
+                        type: string
+                      organizationId:
+                        type: string
+                      organizationName:
+                        type: string
+                      institutionId:
+                        type: string
+                      institutionName:
+                        type: string
+                      institutionType:
+                        $ref: '#/components/schemas/InstitutionType'
+                results:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      resultId:
+                        type: string
+                      assessmentTitle:
+                        type: string
+                      classId:
+                        type: string
+                      className:
+                        type: string
+                      percentage:
+                        type: number
+                      organizationId:
+                        type: string
+                      organizationName:
+                        type: string
+                      institutionId:
+                        type: string
+                      institutionName:
+                        type: string
+                      institutionType:
+                        $ref: '#/components/schemas/InstitutionType'
+                achievements:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      achievementId:
+                        type: string
+                      title:
+                        type: string
+                      classId:
+                        type: string
+                      className:
+                        type: string
+                      organizationId:
+                        type: string
+                      organizationName:
+                        type: string
+                      institutionId:
+                        type: string
+                      institutionName:
+                        type: string
+                      institutionType:
+                        $ref: '#/components/schemas/InstitutionType'
 
     CreateSchoolClassRequest:
       type: object

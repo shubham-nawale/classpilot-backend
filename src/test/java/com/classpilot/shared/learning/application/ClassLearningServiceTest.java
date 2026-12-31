@@ -22,12 +22,18 @@ import com.classpilot.shared.identity.infrastructure.persistence.repository.Clas
 import com.classpilot.shared.identity.infrastructure.persistence.repository.ClassTeacherAssignmentRepository;
 import com.classpilot.shared.identity.infrastructure.persistence.repository.InstitutionMembershipRepository;
 import com.classpilot.shared.identity.infrastructure.persistence.repository.UserRepository;
+import com.classpilot.shared.learning.domain.AttendanceRecord;
+import com.classpilot.shared.learning.domain.AttendanceStatus;
+import com.classpilot.shared.learning.domain.AssessmentResult;
+import com.classpilot.shared.learning.domain.ClassAssessment;
+import com.classpilot.shared.learning.domain.StudentAchievement;
 import com.classpilot.shared.learning.infrastructure.AssessmentResultRepository;
 import com.classpilot.shared.learning.infrastructure.AttendanceRecordRepository;
 import com.classpilot.shared.learning.infrastructure.ClassAssessmentRepository;
 import com.classpilot.shared.learning.infrastructure.StudentAchievementRepository;
 import com.classpilot.shared.security.OrganizationAuthorization;
 import com.classpilot.student.infrastructure.StudentProfileRepository;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.AfterEach;
@@ -218,6 +224,72 @@ class ClassLearningServiceTest {
         verify(assessmentResultRepository).findByStudent_IdOrderByAssessment_AssessmentDateDesc("student-1");
         verify(studentAchievementRepository).findByStudent_IdOrderByAchievementDateDesc("student-1");
         verify(attendanceRecordRepository, never()).findByStudent_IdOrderByAttendanceDateDesc("student-2");
+    }
+
+    @Test
+    void studentLearningIncludesMultipleActiveInstitutionsAndScopesRecordsToThem() {
+        User student = new User("student.one", "student@example.test", "Student One");
+        setId(student, "student-1");
+        authenticate("student.one", "ROLE_STUDENT");
+        when(userRepository.findByUsername("student.one")).thenReturn(Optional.of(student));
+
+        Organization otherOrganization = new Organization("West Academy", "WEST");
+        Institution otherInstitution = new Institution(
+                otherOrganization, "West Coaching", "WEST-COACHING", InstitutionType.COACHING);
+        SchoolClass otherClass = new SchoolClass(otherInstitution, "Level 2", "L2");
+        Organization unrelatedOrganization = new Organization("Central Academy", "CENTRAL");
+        Institution unrelatedInstitution = new Institution(
+                unrelatedOrganization, "Central School", "CENTRAL-SCHOOL", InstitutionType.SCHOOL);
+        SchoolClass unrelatedClass = new SchoolClass(unrelatedInstitution, "Grade 3", "G3");
+        ClassAssessment activeAssessment = new ClassAssessment(
+                schoolClass, null, student, "Science", null,
+                java.time.LocalDate.parse("2026-03-01"), BigDecimal.valueOf(20));
+        ClassAssessment unrelatedAssessment = new ClassAssessment(
+                unrelatedClass, null, student, "History", null,
+                java.time.LocalDate.parse("2026-03-01"), BigDecimal.valueOf(20));
+
+        when(institutionMembershipRepository.findByUser_IdAndStatusAndRoleOrderByInstitution_Name(
+                        "student-1", "ACTIVE", "STUDENT"))
+                .thenReturn(List.of(
+                        new InstitutionMembership(institution, student, "STUDENT"),
+                        new InstitutionMembership(otherInstitution, student, "STUDENT")));
+        when(attendanceRecordRepository.findByStudent_IdOrderByAttendanceDateDesc("student-1"))
+                .thenReturn(List.of(
+                        new AttendanceRecord(
+                                schoolClass, null, student, student,
+                                java.time.LocalDate.parse("2026-03-01"), AttendanceStatus.PRESENT, null),
+                        new AttendanceRecord(
+                                otherClass, null, student, student,
+                                java.time.LocalDate.parse("2026-03-02"), AttendanceStatus.LATE, null),
+                        new AttendanceRecord(
+                                unrelatedClass, null, student, student,
+                                java.time.LocalDate.parse("2026-03-03"), AttendanceStatus.ABSENT, null)));
+        when(assessmentResultRepository.findByStudent_IdOrderByAssessment_AssessmentDateDesc("student-1"))
+                .thenReturn(List.of(
+                        new AssessmentResult(activeAssessment, student, student, BigDecimal.valueOf(18), null),
+                        new AssessmentResult(unrelatedAssessment, student, student, BigDecimal.valueOf(16), null)));
+        when(studentAchievementRepository.findByStudent_IdOrderByAchievementDateDesc("student-1"))
+                .thenReturn(List.of(
+                        new StudentAchievement(
+                                schoolClass, student, student, "Science award", "Academic", null,
+                                java.time.LocalDate.parse("2026-03-04")),
+                        new StudentAchievement(
+                                unrelatedClass, student, student, "History award", "Academic", null,
+                                java.time.LocalDate.parse("2026-03-04"))));
+
+        var learning = service.myLearning();
+
+        assertEquals(2, learning.institutions().size());
+        assertEquals(2, learning.attendance().size());
+        assertEquals(1, learning.results().size());
+        assertEquals(1, learning.achievements().size());
+        assertTrue(learning.institutions().stream()
+                .anyMatch(item -> item.institutionName().equals("West Coaching")
+                        && item.organizationName().equals("West Academy")
+                        && item.institutionType().equals("COACHING")));
+        assertTrue(learning.attendance().stream()
+                .allMatch(entry -> entry.institutionId().equals(institution.getId())
+                        || entry.institutionId().equals(otherInstitution.getId())));
     }
 
     private void authenticate(String username, String... roles) {

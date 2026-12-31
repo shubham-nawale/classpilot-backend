@@ -1,15 +1,17 @@
 package com.classpilot.shared.role.application;
 
+import com.classpilot.organization.domain.enums.InstitutionStatus;
+import com.classpilot.organization.domain.enums.OrganizationStatus;
 import com.classpilot.organization.domain.model.Institution;
 import com.classpilot.organization.domain.model.Organization;
 import com.classpilot.organization.domain.model.SchoolClass;
 import com.classpilot.organization.domain.model.SchoolSection;
-import com.classpilot.organization.domain.enums.InstitutionStatus;
 import com.classpilot.organization.domain.repository.InstitutionRepository;
 import com.classpilot.organization.domain.repository.OrganizationRepository;
 import com.classpilot.organization.domain.repository.SchoolClassRepository;
 import com.classpilot.organization.domain.repository.SchoolSectionRepository;
 import com.classpilot.shared.identity.domain.model.ClassStudentMembership;
+import com.classpilot.shared.identity.infrastructure.persistence.repository.ClassTeacherAssignmentRepository;
 import com.classpilot.shared.identity.domain.model.InstitutionMembership;
 import com.classpilot.shared.identity.domain.model.OrganizationMembership;
 import com.classpilot.shared.identity.domain.model.User;
@@ -57,6 +59,7 @@ public class RoleRequestService {
     private final UserRepository userRepository;
     private final OrganizationMembershipRepository organizationMembershipRepository;
     private final InstitutionMembershipRepository institutionMembershipRepository;
+    private final ClassTeacherAssignmentRepository classTeacherAssignmentRepository;
     private final ClassStudentMembershipRepository classStudentMembershipRepository;
     private final StudentProfileService studentProfileService;
 
@@ -70,6 +73,7 @@ public class RoleRequestService {
             UserRepository userRepository,
             OrganizationMembershipRepository organizationMembershipRepository,
             InstitutionMembershipRepository institutionMembershipRepository,
+            ClassTeacherAssignmentRepository classTeacherAssignmentRepository,
             ClassStudentMembershipRepository classStudentMembershipRepository,
             StudentProfileService studentProfileService) {
         this.requestRepository = requestRepository;
@@ -81,6 +85,7 @@ public class RoleRequestService {
         this.userRepository = userRepository;
         this.organizationMembershipRepository = organizationMembershipRepository;
         this.institutionMembershipRepository = institutionMembershipRepository;
+        this.classTeacherAssignmentRepository = classTeacherAssignmentRepository;
         this.classStudentMembershipRepository = classStudentMembershipRepository;
         this.studentProfileService = studentProfileService;
     }
@@ -402,6 +407,14 @@ public class RoleRequestService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<OrganizationSummary> activeOrganizations() {
+        return organizationRepository.findByStatusOrderByNameAsc(OrganizationStatus.ACTIVE).stream()
+                .map(organization -> new OrganizationSummary(
+                        organization.getId(), organization.getName(), organization.getCode()))
+                .toList();
+    }
+
     private boolean canReview(Authentication authentication, User actor, RoleRequest request) {
         if (hasAuthority(authentication, "ROLE_SUPER_ADMIN")) {
             return request.getRequestedRole() == RoleRequestRole.ORGANIZATION_ADMIN
@@ -424,10 +437,20 @@ public class RoleRequestService {
         if (request.getRequestedRole() == RoleRequestRole.STUDENT) {
             if (hasAuthority(authentication, "ROLE_TEACHER")
                     && request.getInstitution() != null
+                    && request.getSchoolClass() != null
+                    && request.getSection() != null
                     && institutionMembershipRepository
                             .findByInstitutionIdAndUserId(request.getInstitution().getId(), actor.getId())
                             .filter(membership -> "ACTIVE".equals(membership.getStatus())
                                     && "TEACHER".equals(membership.getRole()))
+                            .isPresent()
+                    && classTeacherAssignmentRepository
+                            .findBySchoolClass_IdAndTeacher_Id(
+                                    request.getSchoolClass().getId(), actor.getId())
+                            .filter(assignment -> "ACTIVE".equals(assignment.getStatus())
+                                    && assignment.isClassTeacher()
+                                    && assignment.getSection() != null
+                                    && assignment.getSection().getId().equals(request.getSection().getId()))
                             .isPresent()) {
                 return true;
             }
@@ -544,6 +567,32 @@ public class RoleRequestService {
     }
 
     private List<RequestRecipient> reviewRecipients(RoleRequest request) {
+        if (request.getRequestedRole() == RoleRequestRole.STUDENT
+                && request.getInstitution() != null) {
+            java.util.LinkedHashMap<String, RequestRecipient> recipients = new java.util.LinkedHashMap<>();
+            if (request.getSchoolClass() != null && request.getSection() != null) {
+                classTeacherAssignmentRepository.findBySchoolClass_IdAndStatus(
+                                request.getSchoolClass().getId(), "ACTIVE")
+                        .stream()
+                        .filter(assignment -> assignment.isClassTeacher()
+                                && assignment.getSection() != null
+                                && assignment.getSection().getId().equals(request.getSection().getId()))
+                        .filter(assignment -> assignment.getTeacher().getStatus() == UserStatus.ACTIVE)
+                        .forEach(assignment -> recipients.put(
+                                assignment.getTeacher().getUsername(),
+                                new RequestRecipient(assignment.getTeacher().getUsername(), "CLASS_TEACHER")));
+            }
+            institutionMembershipRepository.findByInstitutionIdAndStatusAndRoleOrderByUser_DisplayName(
+                            request.getInstitution().getId(), "ACTIVE", "INSTITUTION_ADMIN")
+                    .stream()
+                    .filter(membership -> membership.getUser().getStatus() == UserStatus.ACTIVE)
+                    .forEach(membership -> recipients.putIfAbsent(
+                            membership.getUser().getUsername(),
+                            new RequestRecipient(membership.getUser().getUsername(), "INSTITUTION_ADMIN")));
+            return recipients.values().stream()
+                    .sorted(java.util.Comparator.comparing(RequestRecipient::username))
+                    .toList();
+        }
         if (request.getRequestedRole() != RoleRequestRole.INSTITUTION_ADMIN) {
             return List.of();
         }
@@ -726,5 +775,8 @@ public class RoleRequestService {
     }
 
     public record InstitutionSummary(String id, String name, String code) {
+    }
+
+    public record OrganizationSummary(String id, String name, String code) {
     }
 }

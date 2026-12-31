@@ -7,6 +7,7 @@ import getpass
 import json
 import os
 import re
+import secrets
 import sys
 import urllib.error
 import urllib.parse
@@ -118,14 +119,20 @@ def write_xlsx(csv_path, xlsx_path):
         )
 
 
-def build_seed_files(run_id, output_dir):
+def build_seed_files(
+    run_id,
+    output_dir,
+    organization_count,
+    schools_per_organization,
+    students_per_school,
+):
     run_code = re.sub(r"[^A-Z0-9]", "", run_id.upper())
     organizations = []
     institutions = []
     admins = []
     students = []
 
-    for organization_number in range(1, 4):
+    for organization_number in range(1, organization_count + 1):
         organization_key = f"org-{organization_number}"
         organization_code = f"E2E-{run_code}-ORG{organization_number}"
         organizations.append({
@@ -143,9 +150,10 @@ def build_seed_files(run_id, output_dir):
             "display_name": f"E2E Organization {organization_number} Admin",
         })
 
-        for institution_number, institution_kind in ((1, "SCHOOL"), (2, "COACHING")):
+        for institution_number in range(1, schools_per_organization + 1):
+            institution_kind = "SCHOOL"
             institution_key = f"org-{organization_number}-institution-{institution_number}"
-            label = "School" if institution_kind == "SCHOOL" else "Coaching"
+            label = "School"
             institution_code = f"E2E-{run_code}-O{organization_number}-I{institution_number}"
             class_code = f"E2E-{run_code}-C"
             institutions.append({
@@ -158,6 +166,7 @@ def build_seed_files(run_id, output_dir):
                 "class_name": f"E2E Grade 5 {run_id}",
                 "division_code": "A",
                 "division_name": "Division A",
+                "division_codes": "A,B,C",
             })
             inst_admin_username = (
                 f"e2e_{run_code.lower()}_o{organization_number}_i{institution_number}_admin"
@@ -171,7 +180,7 @@ def build_seed_files(run_id, output_dir):
                 "display_name": f"E2E {label} {organization_number}-{institution_number} Admin",
             })
 
-            for student_number in range(1, 16):
+            for student_number in range(1, students_per_school + 1):
                 phone = f"+1555{organization_number}{institution_number}{student_number:04d}"
                 student_name = (
                     f"E2E {run_id} Org {organization_number} {label} "
@@ -225,6 +234,33 @@ def build_seed_files(run_id, output_dir):
         workbooks[institution["institution_key"]] = workbook_path
 
     return organizations, institutions, admins, students, workbooks
+
+
+def write_seed_info(path, run_id, base_url, organizations, institutions, admins, students, status):
+    organization_admins = sum(admin["role"] == "ORGANIZATION_ADMIN" for admin in admins)
+    school_admins = sum(admin["role"] == "INSTITUTION_ADMIN" for admin in admins)
+    lines = [
+        f"ClassPilot local E2E seed — {run_id}",
+        "",
+        f"Status: {status}",
+        f"Backend: {base_url}",
+        f"Organizations: {len(organizations)}",
+        f"Schools: {len(institutions)}",
+        "Divisions per class: A, B, and C",
+        f"Organization admins: {organization_admins}",
+        f"School admins: {school_admins}",
+        f"Students: {len(students)}",
+        "",
+        "Files:",
+        "- organizations.csv: organization names, codes, and seed keys.",
+        "- institutions.csv: school names, codes, class details, and divisions A/B/C.",
+        "- admins.csv: admin account usernames, roles, emails, and scope keys.",
+        "- students.csv: student and guardian import data for all schools; current students are assigned to Division A.",
+        "- student-workbooks/: one CSV and XLSX import workbook per school.",
+        "- admin-credentials.csv: shared generated-admin password and account usernames; keep private.",
+        "- seed-results.json: created IDs and one-time student passwords; keep private.",
+    ]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def student_headers():
@@ -399,6 +435,9 @@ def main():
         help=f"Local backend URL (default: {DEFAULT_BASE_URL})",
     )
     parser.add_argument("--run-id", default=datetime.now().strftime("%y%m%d%H%M%S"))
+    parser.add_argument("--organization-count", type=int, default=5)
+    parser.add_argument("--schools-per-organization", type=int, default=3)
+    parser.add_argument("--students-per-school", type=int, default=30)
     parser.add_argument(
         "--output-dir",
         type=Path,
@@ -414,15 +453,38 @@ def main():
         action="store_true",
         help="Allow writing to a non-local base URL.",
     )
+    parser.add_argument(
+        "--generate-admin-password",
+        action="store_true",
+        help="Generate a random shared password for seeded admins and save it in the private output folder.",
+    )
     args = parser.parse_args()
 
     if not re.fullmatch(r"[A-Za-z0-9-]{1,40}", args.run_id):
         raise ValueError("--run-id may contain only letters, digits, and hyphens.")
+    if min(args.organization_count, args.schools_per_organization, args.students_per_school) < 1:
+        raise ValueError("Organization, school, and student counts must all be at least 1.")
     output_dir = args.output_dir or (REPOSITORY_ROOT / "build" / "e2e-seed" / args.run_id)
-    organizations, institutions, admins, students, workbooks = build_seed_files(args.run_id, output_dir)
+    organizations, institutions, admins, students, workbooks = build_seed_files(
+        args.run_id,
+        output_dir,
+        args.organization_count,
+        args.schools_per_organization,
+        args.students_per_school,
+    )
+    write_seed_info(
+        output_dir / "seed-info.txt",
+        args.run_id,
+        args.base_url,
+        organizations,
+        institutions,
+        admins,
+        students,
+        "Prepared; API records have not been created yet.",
+    )
     print(f"CSV and XLSX seed files created in: {output_dir}")
     print(
-        f"Plan: {len(organizations)} organizations, {len(institutions)} schools/coaching centers, "
+        f"Plan: {len(organizations)} organizations, {len(institutions)} schools, "
         f"{sum(admin['role'] == 'ORGANIZATION_ADMIN' for admin in admins)} organization admins, "
         f"{sum(admin['role'] == 'INSTITUTION_ADMIN' for admin in admins)} institution admins, "
         f"{len(students)} students."
@@ -439,13 +501,29 @@ def main():
     admin_password = os.environ.get("CLASSPILOT_ADMIN_PASSWORD") or getpass.getpass(
         f"Super Admin password for {admin_username}: "
     )
-    user_password = os.environ.get("E2E_USER_PASSWORD") or getpass.getpass(
-        "Password to use for the generated admin accounts: "
-    )
+    user_password = os.environ.get("E2E_USER_PASSWORD")
+    if not user_password and args.generate_admin_password:
+        user_password = secrets.token_urlsafe(18)
+    if not user_password:
+        user_password = getpass.getpass("Password to use for the generated admin accounts: ")
     if not admin_username or not admin_password:
         raise ValueError("Set CLASSPILOT_ADMIN_USERNAME and CLASSPILOT_ADMIN_PASSWORD.")
     if len(user_password.encode("utf-8")) < 8 or len(user_password.encode("utf-8")) > 72:
         raise ValueError("E2E_USER_PASSWORD must be between 8 and 72 UTF-8 bytes.")
+    write_csv(
+        output_dir / "admin-credentials.csv",
+        [
+            {
+                "role": admin["role"],
+                "organization_key": admin["organization_key"],
+                "institution_key": admin["institution_key"],
+                "username": admin["username"],
+                "email": admin["email"],
+                "password": user_password,
+            }
+            for admin in admins
+        ],
+    )
 
     super_admin_token = login(args.base_url, admin_username, admin_password)
     report = {
@@ -552,13 +630,14 @@ def main():
             token=token,
             body={"name": institution["class_name"], "code": institution["class_code"]},
         )
-        request_json(
-            args.base_url,
-            "POST",
-            f"/api/v1/classes/{urllib.parse.quote(school_class['id'], safe='')}/sections",
-            token=token,
-            body={"name": institution["division_name"], "code": institution["division_code"]},
-        )
+        for division_code in ("A", "B", "C"):
+            request_json(
+                args.base_url,
+                "POST",
+                f"/api/v1/classes/{urllib.parse.quote(school_class['id'], safe='')}/sections",
+                token=token,
+                body={"name": f"Division {division_code}", "code": division_code},
+            )
 
         workbook_path = workbooks[institution_key]
         preview = request_json(
@@ -596,6 +675,16 @@ def main():
         "students": sum(item["importedCount"] for item in report["students"]),
     }
     store_report(report_path, report)
+    write_seed_info(
+        output_dir / "seed-info.txt",
+        args.run_id,
+        args.base_url,
+        organizations,
+        institutions,
+        admins,
+        students,
+        "Seed complete.",
+    )
     print(f"Seed complete: {report['summary']}")
     print(f"IDs and one-time student passwords are in: {report_path}")
     return 0

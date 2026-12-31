@@ -14,15 +14,18 @@ import com.classpilot.organization.domain.model.SchoolClass;
 import com.classpilot.organization.domain.model.SchoolSection;
 import com.classpilot.organization.domain.enums.InstitutionStatus;
 import com.classpilot.organization.domain.enums.InstitutionType;
+import com.classpilot.organization.domain.enums.OrganizationStatus;
 import com.classpilot.organization.domain.repository.InstitutionRepository;
 import com.classpilot.organization.domain.repository.OrganizationRepository;
 import com.classpilot.organization.domain.repository.SchoolClassRepository;
 import com.classpilot.organization.domain.repository.SchoolSectionRepository;
 import com.classpilot.shared.identity.domain.model.ClassStudentMembership;
+import com.classpilot.shared.identity.domain.model.ClassTeacherAssignment;
 import com.classpilot.shared.identity.domain.model.InstitutionMembership;
 import com.classpilot.shared.identity.domain.model.OrganizationMembership;
 import com.classpilot.shared.identity.domain.model.User;
 import com.classpilot.shared.identity.infrastructure.persistence.repository.ClassStudentMembershipRepository;
+import com.classpilot.shared.identity.infrastructure.persistence.repository.ClassTeacherAssignmentRepository;
 import com.classpilot.shared.identity.infrastructure.persistence.repository.InstitutionMembershipRepository;
 import com.classpilot.shared.identity.infrastructure.persistence.repository.OrganizationMembershipRepository;
 import com.classpilot.shared.identity.infrastructure.persistence.repository.UserRepository;
@@ -59,6 +62,7 @@ class RoleRequestServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private OrganizationMembershipRepository organizationMembershipRepository;
     @Mock private InstitutionMembershipRepository institutionMembershipRepository;
+    @Mock private ClassTeacherAssignmentRepository classTeacherAssignmentRepository;
     @Mock private ClassStudentMembershipRepository classStudentMembershipRepository;
     @Mock private StudentProfileService studentProfileService;
 
@@ -69,7 +73,8 @@ class RoleRequestServiceTest {
         service = new RoleRequestService(
                 requestRepository, messageRepository, organizationRepository, institutionRepository,
                 schoolClassRepository, schoolSectionRepository, userRepository, organizationMembershipRepository,
-                institutionMembershipRepository, classStudentMembershipRepository, studentProfileService);
+                institutionMembershipRepository, classTeacherAssignmentRepository,
+                classStudentMembershipRepository, studentProfileService);
     }
 
     @Test
@@ -77,6 +82,21 @@ class RoleRequestServiceTest {
         when(userRepository.findByUsername("bootstrap-admin")).thenReturn(Optional.empty());
 
         assertEquals(List.of(), service.mine(authentication("bootstrap-admin", "ROLE_SUPER_ADMIN")));
+    }
+
+    @Test
+    void activeOrganizationsListsOnlyOrganizationsAvailableForRoleRequests() {
+        Organization organization = new Organization("North Academy", "NORTH");
+        when(organizationRepository.findByStatusOrderByNameAsc(OrganizationStatus.ACTIVE))
+                .thenReturn(List.of(organization));
+
+        var result = service.activeOrganizations();
+
+        assertEquals(1, result.size());
+        assertEquals(organization.getId(), result.get(0).id());
+        assertEquals("North Academy", result.get(0).name());
+        assertEquals("NORTH", result.get(0).code());
+        verify(organizationRepository).findByStatusOrderByNameAsc(OrganizationStatus.ACTIVE);
     }
 
     @Test
@@ -359,7 +379,7 @@ class RoleRequestServiceTest {
     }
 
     @Test
-    void teachersSeeStudentRequestsOnlyForTheirInstitution() {
+    void teachersSeeStudentRequestsOnlyForTheirInstitution() throws Exception {
         Organization organization = new Organization("North Academy", "NORTH");
         Institution teacherInstitution = new Institution(
                 organization, "North Campus", "NORTH-CAMPUS", InstitutionType.SCHOOL);
@@ -367,10 +387,16 @@ class RoleRequestServiceTest {
                 organization, "South Campus", "SOUTH-CAMPUS", InstitutionType.SCHOOL);
         User requester = new User("student.one", "student@example.test", "Student One");
         User teacher = new User("teacher.one", "teacher@example.test", "Teacher One");
+        User nonClassTeacher = new User("teacher.two", "teacher.two@example.test", "Other Teacher");
         SchoolClass teacherClass = new SchoolClass(teacherInstitution, "Grade 8A", "G8A");
         SchoolClass otherClass = new SchoolClass(otherInstitution, "Grade 8A", "G8A");
+        SchoolSection division = new SchoolSection(teacherClass, "Division A", "A");
+        setField(division, "id", "division-a");
+        ClassTeacherAssignment assignment = new ClassTeacherAssignment(teacherClass, teacher);
+        assignment.designateAsClassTeacher(division, "Mathematics");
         RoleRequest matchingRequest = new RoleRequest(
-                requester, organization, teacherInstitution, teacherClass, RoleRequestRole.STUDENT);
+                requester, organization, teacherInstitution, teacherClass, division,
+                RoleRequestRole.STUDENT, null, null, null, null, null, null);
         RoleRequest otherRequest = new RoleRequest(
                 requester, organization, otherInstitution, otherClass, RoleRequestRole.STUDENT);
         setTenant(organization.getId());
@@ -380,8 +406,8 @@ class RoleRequestServiceTest {
         when(institutionMembershipRepository.findByInstitutionIdAndUserId(
                 teacherInstitution.getId(), teacher.getId()))
                 .thenReturn(Optional.of(new InstitutionMembership(teacherInstitution, teacher, "TEACHER")));
-        when(institutionMembershipRepository.findByInstitutionIdAndUserId(
-                otherInstitution.getId(), teacher.getId())).thenReturn(Optional.empty());
+        when(classTeacherAssignmentRepository.findBySchoolClass_IdAndTeacher_Id(
+                teacherClass.getId(), teacher.getId())).thenReturn(Optional.of(assignment));
         when(messageRepository.findByRoleRequestIdOrderByCreatedAtAsc(any())).thenReturn(List.of());
 
         var result = service.inbox(authentication("teacher.one", "ROLE_USER", "ROLE_TEACHER"));
@@ -389,6 +415,16 @@ class RoleRequestServiceTest {
         assertEquals(1, result.size());
         assertEquals("STUDENT", result.get(0).requestedRole());
         assertEquals(teacherInstitution.getId(), result.get(0).institutionId());
+
+        when(userRepository.findByUsername("teacher.two")).thenReturn(Optional.of(nonClassTeacher));
+        when(institutionMembershipRepository.findByInstitutionIdAndUserId(
+                teacherInstitution.getId(), nonClassTeacher.getId()))
+                .thenReturn(Optional.of(new InstitutionMembership(teacherInstitution, nonClassTeacher, "TEACHER")));
+        when(classTeacherAssignmentRepository.findBySchoolClass_IdAndTeacher_Id(
+                teacherClass.getId(), nonClassTeacher.getId()))
+                .thenReturn(Optional.of(new ClassTeacherAssignment(teacherClass, nonClassTeacher)));
+
+        assertEquals(List.of(), service.inbox(authentication("teacher.two", "ROLE_USER", "ROLE_TEACHER")));
     }
 
     @Test

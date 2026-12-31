@@ -3,6 +3,7 @@ package com.classpilot.shared.role.presentation;
 import com.classpilot.shared.api.ApiResponse;
 import com.classpilot.shared.role.application.RoleRequestService;
 import com.classpilot.shared.role.application.RoleRequestService.InstitutionSummary;
+import com.classpilot.shared.role.application.RoleRequestService.OrganizationSummary;
 import com.classpilot.shared.role.application.RoleRequestService.RequestDetails;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -100,6 +101,14 @@ public class RoleRequestController {
                 roleRequestService.organizationAdminRequests(authentication),
                 "All organization administrator requests",
                 correlationId));
+    }
+
+    @GetMapping("/organizations")
+    public ResponseEntity<ApiResponse<List<OrganizationSummary>>> organizations(
+            @RequestHeader(value = "X-Correlation-Id", required = false) String correlationId) {
+        return ResponseEntity.ok(ApiResponse.success(
+                roleRequestService.activeOrganizations(),
+                "Active organizations retrieved", correlationId));
     }
 
     @GetMapping("/organizations/{organizationId}/institutions")

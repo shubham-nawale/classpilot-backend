@@ -1,11 +1,15 @@
 package com.classpilot.shared.learning.application;
 
+import com.classpilot.organization.domain.enums.InstitutionStatus;
+import com.classpilot.organization.domain.enums.OrganizationStatus;
+import com.classpilot.organization.domain.model.Institution;
 import com.classpilot.organization.domain.model.SchoolClass;
 import com.classpilot.organization.domain.model.SchoolSection;
 import com.classpilot.organization.domain.repository.OrganizationRepository;
 import com.classpilot.organization.domain.repository.SchoolClassRepository;
 import com.classpilot.organization.domain.repository.SchoolSectionRepository;
 import com.classpilot.shared.identity.domain.model.ClassStudentMembership;
+import com.classpilot.shared.identity.domain.model.InstitutionMembership;
 import com.classpilot.shared.identity.domain.model.User;
 import com.classpilot.shared.identity.infrastructure.persistence.repository.ClassStudentMembershipRepository;
 import com.classpilot.shared.identity.infrastructure.persistence.repository.ClassTeacherAssignmentRepository;
@@ -21,7 +25,6 @@ import com.classpilot.shared.learning.infrastructure.AttendanceRecordRepository;
 import com.classpilot.shared.learning.infrastructure.ClassAssessmentRepository;
 import com.classpilot.shared.learning.infrastructure.StudentAchievementRepository;
 import com.classpilot.shared.security.OrganizationAuthorization;
-import com.classpilot.organization.domain.enums.OrganizationStatus;
 import com.classpilot.student.domain.model.StudentProfile;
 import com.classpilot.student.infrastructure.StudentProfileRepository;
 import java.math.BigDecimal;
@@ -258,6 +261,7 @@ public class ClassLearningService {
         return activeStudents(classId).stream()
                 .map(student -> {
                     AttendanceRecord record = records.get(student.getStudent().getId());
+                    Institution classInstitution = schoolClass.getInstitution();
                     return new AttendanceEntry(
                             student.getStudent().getId(),
                             student.getStudent().getDisplayName(),
@@ -266,7 +270,12 @@ public class ClassLearningService {
                             student.getSection() == null ? null : student.getSection().getName(),
                             attendanceDate,
                             record == null ? null : record.getStatus(),
-                            record == null ? null : record.getNote());
+                            record == null ? null : record.getNote(),
+                            classInstitution.getOrganization().getId(),
+                            classInstitution.getOrganization().getName(),
+                            classInstitution.getId(),
+                            classInstitution.getName(),
+                            classInstitution.getInstitutionType().name());
                 })
                 .toList();
     }
@@ -414,19 +423,45 @@ public class ClassLearningService {
         if (!hasAuthority("ROLE_STUDENT")) {
             throw new AccessDeniedException("Student access is required");
         }
+        List<StudentInstitution> institutions = institutionMembershipRepository
+                .findByUser_IdAndStatusAndRoleOrderByInstitution_Name(student.getId(), "ACTIVE", "STUDENT")
+                .stream()
+                .map(InstitutionMembership::getInstitution)
+                .filter(institution -> institution.getStatus() == InstitutionStatus.ACTIVE
+                        && institution.getOrganization().getStatus() == OrganizationStatus.ACTIVE)
+                .map(this::toStudentInstitution)
+                .toList();
+        Set<String> institutionIds = institutions.stream()
+                .map(StudentInstitution::institutionId)
+                .collect(java.util.stream.Collectors.toSet());
         List<AttendanceEntry> attendance = attendanceRecordRepository
                 .findByStudent_IdOrderByAttendanceDateDesc(student.getId()).stream()
+                .filter(record -> institutionIds.contains(
+                        record.getSchoolClass().getInstitution().getId()))
                 .map(this::toAttendanceEntry)
                 .toList();
         List<ResultEntry> results = assessmentResultRepository
                 .findByStudent_IdOrderByAssessment_AssessmentDateDesc(student.getId()).stream()
+                .filter(result -> institutionIds.contains(
+                        result.getAssessment().getSchoolClass().getInstitution().getId()))
                 .map(this::toResultEntry)
                 .toList();
         List<AchievementEntry> achievements = studentAchievementRepository
                 .findByStudent_IdOrderByAchievementDateDesc(student.getId()).stream()
+                .filter(achievement -> institutionIds.contains(
+                        achievement.getSchoolClass().getInstitution().getId()))
                 .map(this::toAchievementEntry)
                 .toList();
-        return new MyLearningData(attendance, results, achievements);
+        return new MyLearningData(institutions, attendance, results, achievements);
+    }
+
+    private StudentInstitution toStudentInstitution(Institution institution) {
+        return new StudentInstitution(
+                institution.getId(),
+                institution.getName(),
+                institution.getInstitutionType().name(),
+                institution.getOrganization().getId(),
+                institution.getOrganization().getName());
     }
 
     // Preserve these scopes: platform admins are platform-wide, organization/institution admins stay in scope,
@@ -501,6 +536,7 @@ public class ClassLearningService {
     }
 
     private AttendanceEntry toAttendanceEntry(AttendanceRecord record) {
+        Institution institution = record.getSchoolClass().getInstitution();
         return new AttendanceEntry(
                 record.getStudent().getId(),
                 record.getStudent().getDisplayName(),
@@ -509,7 +545,12 @@ public class ClassLearningService {
                 record.getSection() == null ? null : record.getSection().getName(),
                 record.getAttendanceDate(),
                 record.getStatus(),
-                record.getNote());
+                record.getNote(),
+                institution.getOrganization().getId(),
+                institution.getOrganization().getName(),
+                institution.getId(),
+                institution.getName(),
+                institution.getInstitutionType().name());
     }
 
     private AssessmentEntry toAssessmentEntry(ClassAssessment assessment) {
@@ -529,6 +570,7 @@ public class ClassLearningService {
         BigDecimal percentage = result.getScore()
                 .multiply(BigDecimal.valueOf(100))
                 .divide(result.getAssessment().getMaximumScore(), 2, RoundingMode.HALF_UP);
+        Institution institution = result.getAssessment().getSchoolClass().getInstitution();
         return new ResultEntry(
                 result.getId(),
                 result.getAssessment().getId(),
@@ -539,10 +581,16 @@ public class ClassLearningService {
                 result.getAssessment().getMaximumScore(),
                 result.getScore(),
                 percentage,
-                result.getFeedback());
+                result.getFeedback(),
+                institution.getOrganization().getId(),
+                institution.getOrganization().getName(),
+                institution.getId(),
+                institution.getName(),
+                institution.getInstitutionType().name());
     }
 
     private AchievementEntry toAchievementEntry(StudentAchievement achievement) {
+        Institution institution = achievement.getSchoolClass().getInstitution();
         return new AchievementEntry(
                 achievement.getId(),
                 achievement.getSchoolClass().getId(),
@@ -552,7 +600,12 @@ public class ClassLearningService {
                 achievement.getTitle(),
                 achievement.getCategory(),
                 achievement.getDescription(),
-                achievement.getAchievementDate());
+                achievement.getAchievementDate(),
+                institution.getOrganization().getId(),
+                institution.getOrganization().getName(),
+                institution.getId(),
+                institution.getName(),
+                institution.getInstitutionType().name());
     }
 
     private long countAttendance(Map<String, AttendanceRecord> records, AttendanceStatus status) {
@@ -641,7 +694,12 @@ public class ClassLearningService {
             String sectionName,
             LocalDate date,
             AttendanceStatus status,
-            String note) {
+            String note,
+            String organizationId,
+            String organizationName,
+            String institutionId,
+            String institutionName,
+            String institutionType) {
     }
 
     public record AssessmentInput(
@@ -677,7 +735,12 @@ public class ClassLearningService {
             BigDecimal maximumScore,
             BigDecimal score,
             BigDecimal percentage,
-            String feedback) {
+            String feedback,
+            String organizationId,
+            String organizationName,
+            String institutionId,
+            String institutionName,
+            String institutionType) {
     }
 
     public record AchievementInput(
@@ -693,13 +756,27 @@ public class ClassLearningService {
             String title,
             String category,
             String description,
-            LocalDate date) {
+            LocalDate date,
+            String organizationId,
+            String organizationName,
+            String institutionId,
+            String institutionName,
+            String institutionType) {
     }
 
     public record MyLearningData(
+            List<StudentInstitution> institutions,
             List<AttendanceEntry> attendance,
             List<ResultEntry> results,
             List<AchievementEntry> achievements) {
+    }
+
+    public record StudentInstitution(
+            String institutionId,
+            String institutionName,
+            String institutionType,
+            String organizationId,
+            String organizationName) {
     }
 
     private static final class PerformanceAccumulator {
