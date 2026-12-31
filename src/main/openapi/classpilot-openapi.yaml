@@ -687,7 +687,7 @@ paths:
         - $ref: '#/components/parameters/OrganizationId'
       responses:
         '200':
-          description: Active institution identifiers and names
+          description: Active institution identifiers, names, codes, and types
           content:
             application/json:
               schema:
@@ -2537,6 +2537,8 @@ components:
                     type: string
                   code:
                     type: string
+                  institutionType:
+                    $ref: '#/components/schemas/InstitutionType'
 
     ApiResponseOrganizationSummaryList:
       allOf:

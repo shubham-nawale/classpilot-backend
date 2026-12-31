@@ -29,6 +29,7 @@ public record UserAuthorizationContext(
     public record InstitutionAuthorizationContext(
             String institutionId,
             String name,
+            String institutionType,
             List<String> roles) {
     }
 }

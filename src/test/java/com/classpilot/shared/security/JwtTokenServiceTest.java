@@ -33,6 +33,7 @@ class JwtTokenServiceTest {
                         List.of(new UserAuthorizationContext.InstitutionAuthorizationContext(
                                 "inst-north",
                                 "North Campus",
+                                "SCHOOL",
                                 List.of("ROLE_TEACHER"))));
         UserAuthorizationContext.OrganizationAuthorizationContext south =
                 new UserAuthorizationContext.OrganizationAuthorizationContext(
@@ -60,6 +61,10 @@ class JwtTokenServiceTest {
         assertEquals("org-south", claims.get("activeOrganizationId", String.class));
         assertEquals(List.of("ROLE_USER", "ROLE_STUDENT"), claims.get("roles", List.class));
         assertEquals(2, claims.get("organizations", List.class).size());
+        var northOrganization = (java.util.Map<?, ?>) claims.get("organizations", List.class).get(0);
+        var northInstitution = (java.util.Map<?, ?>)
+                ((List<?>) northOrganization.get("institutions")).get(0);
+        assertEquals("SCHOOL", northInstitution.get("institutionType"));
         assertEquals(List.of("ROLE_STUDENT"), claims.get("organizationRoles", List.class));
         assertEquals("ROLE_STUDENT", claims.get("role", String.class));
         assertTrue(service.validateToken(token));

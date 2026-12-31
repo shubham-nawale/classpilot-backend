@@ -403,7 +403,10 @@ public class RoleRequestService {
                 .stream()
                 .filter(institution -> "ACTIVE".equals(institution.getOrganization().getStatus().name()))
                 .map(institution -> new InstitutionSummary(
-                        institution.getId(), institution.getName(), institution.getCode()))
+                        institution.getId(),
+                        institution.getName(),
+                        institution.getCode(),
+                        institution.getInstitutionType().name()))
                 .toList();
     }
 
@@ -774,7 +777,7 @@ public class RoleRequestService {
     public record MessageDetails(String id, String authorName, String message, Instant createdAt) {
     }
 
-    public record InstitutionSummary(String id, String name, String code) {
+    public record InstitutionSummary(String id, String name, String code, String institutionType) {
     }
 
     public record OrganizationSummary(String id, String name, String code) {
