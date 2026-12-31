@@ -36,7 +36,8 @@ public class AuthorizationContextService {
 
     private static final String INSTITUTION_MEMBERSHIPS_SQL = """
             SELECT i.id AS institution_id, i.organization_id AS organization_id,
-                   o.name AS organization_name, i.name AS institution_name, im.role AS role
+                   o.name AS organization_name, i.name AS institution_name,
+                   i.institution_type AS institution_type, im.role AS role
             FROM institution_memberships im
             JOIN institutions i ON i.id = im.institution_id
             JOIN organizations o ON o.id = i.organization_id
@@ -102,7 +103,8 @@ public class AuthorizationContextService {
             String institutionId = value(row, "institution_id");
             InstitutionBuilder institution = organization.institutions.computeIfAbsent(
                     institutionId,
-                    id -> new InstitutionBuilder(id, value(row, "institution_name")));
+                    id -> new InstitutionBuilder(
+                            id, value(row, "institution_name"), value(row, "institution_type")));
             List<String> roles = mapInstitutionMembershipRole(value(row, "role"));
             institution.roles.addAll(roles);
             organization.roles.addAll(roles);
@@ -207,17 +209,20 @@ public class AuthorizationContextService {
     private static final class InstitutionBuilder {
         private final String id;
         private final String name;
+        private final String institutionType;
         private final Set<String> roles = new LinkedHashSet<>();
 
-        private InstitutionBuilder(String id, String name) {
+        private InstitutionBuilder(String id, String name, String institutionType) {
             this.id = id;
             this.name = name;
+            this.institutionType = institutionType;
         }
 
         private UserAuthorizationContext.InstitutionAuthorizationContext build() {
             return new UserAuthorizationContext.InstitutionAuthorizationContext(
                     id,
                     name,
+                    institutionType,
                     List.copyOf(roles));
         }
     }

@@ -595,6 +595,7 @@ class RoleRequestServiceTest {
         assertEquals(1, result.size());
         assertEquals(institution.getId(), result.get(0).id());
         assertEquals("North Campus", result.get(0).name());
+        assertEquals("SCHOOL", result.get(0).institutionType());
         verify(institutionRepository).findByOrganizationIdAndStatusOrderByName(
                 organization.getId(), InstitutionStatus.ACTIVE);
     }

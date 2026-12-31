@@ -106,6 +106,7 @@ public class JwtTokenService {
                     .map(institution -> Map.of(
                             "institutionId", institution.institutionId(),
                             "name", institution.name(),
+                            "institutionType", institution.institutionType(),
                             "roles", institution.roles()))
                     .toList());
         return claim;

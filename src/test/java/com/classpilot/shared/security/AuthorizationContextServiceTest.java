@@ -48,12 +48,14 @@ class AuthorizationContextServiceTest {
                                 "organization_name", "North Academy",
                                 "institution_id", "inst-1",
                                 "institution_name", "North Campus",
+                                "institution_type", "SCHOOL",
                                 "role", "TEACHER"),
                         Map.of(
                                 "organization_id", "org-2",
                                 "organization_name", "South Academy",
                                 "institution_id", "inst-2",
                                 "institution_name", "South Campus",
+                                "institution_type", "COACHING",
                                 "role", "STUDENT")));
 
         UserAuthorizationContext context = service.load(
@@ -65,6 +67,7 @@ class AuthorizationContextServiceTest {
         assertEquals("North Academy", context.organizations().get(0).name());
         assertEquals(List.of("ROLE_ADMIN", "ROLE_TEACHER"), context.organizations().get(0).roles());
         assertEquals("North Campus", context.organizations().get(0).institutions().get(0).name());
+        assertEquals("SCHOOL", context.organizations().get(0).institutions().get(0).institutionType());
         assertEquals(List.of("ROLE_STUDENT"), context.organizations().get(1).roles());
         assertEquals("South Campus", context.organizations().get(1).institutions().get(0).name());
     }
@@ -94,6 +97,7 @@ class AuthorizationContextServiceTest {
                         "organization_name", "North Academy",
                         "institution_id", "inst-1",
                         "institution_name", "North Campus",
+                        "institution_type", "COACHING",
                         "role", "INSTITUTION_ADMIN")));
 
         UserAuthorizationContext context = service.load(
@@ -102,5 +106,6 @@ class AuthorizationContextServiceTest {
         assertEquals(List.of("ROLE_INSTITUTION_ADMIN"), context.organizations().get(0).roles());
         assertEquals(List.of("ROLE_INSTITUTION_ADMIN"),
                 context.organizations().get(0).institutions().get(0).roles());
+        assertEquals("COACHING", context.organizations().get(0).institutions().get(0).institutionType());
     }
 }
